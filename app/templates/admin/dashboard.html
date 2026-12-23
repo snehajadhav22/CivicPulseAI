@@ -1,0 +1,240 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard – CivicPulse{% endblock %}
+
+{% block content %}
+{% set complaint_list = complaints | default([]) %}
+{% if summary_counts is defined and summary_counts %}
+  {% set counts = summary_counts %}
+{% else %}
+  {% set ns = namespace(
+    total=0, submitted=0, under_review=0, in_progress=0, resolved=0, rejected=0, high_priority=0,
+    mumbai=0, pune=0, nashik=0, overdue=0, escalated=0
+  ) %}
+  {% for item in complaint_list %}
+    {% set ns.total = ns.total + 1 %}
+    {% if item.status == 'Submitted' %}{% set ns.submitted = ns.submitted + 1 %}{% endif %}
+    {% if item.status == 'Under Review' %}{% set ns.under_review = ns.under_review + 1 %}{% endif %}
+    {% if item.status == 'In Progress' %}{% set ns.in_progress = ns.in_progress + 1 %}{% endif %}
+    {% if item.status == 'Resolved' %}{% set ns.resolved = ns.resolved + 1 %}{% endif %}
+    {% if item.status == 'Rejected' %}{% set ns.rejected = ns.rejected + 1 %}{% endif %}
+    {% if item.priority == 'High' %}{% set ns.high_priority = ns.high_priority + 1 %}{% endif %}
+    {% if item.city == 'Mumbai' %}{% set ns.mumbai = ns.mumbai + 1 %}{% endif %}
+    {% if item.city == 'Pune' %}{% set ns.pune = ns.pune + 1 %}{% endif %}
+    {% if item.city == 'Nashik' %}{% set ns.nashik = ns.nashik + 1 %}{% endif %}
+    {% if item.is_overdue %}{% set ns.overdue = ns.overdue + 1 %}{% endif %}
+    {% if item.is_escalated %}{% set ns.escalated = ns.escalated + 1 %}{% endif %}
+  {% endfor %}
+  {% set counts = {
+    'total': ns.total, 'submitted': ns.submitted, 'under_review': ns.under_review,
+    'in_progress': ns.in_progress, 'resolved': ns.resolved, 'rejected': ns.rejected,
+    'high_priority': ns.high_priority, 'mumbai': ns.mumbai, 'pune': ns.pune, 'nashik': ns.nashik,
+    'overdue': ns.overdue, 'escalated': ns.escalated
+  } %}
+{% endif %}
+
+{% set status_styles = {
+  'Submitted': 'text-bg-secondary',
+  'Under Review': 'text-bg-info text-dark',
+  'In Progress': 'text-bg-warning text-dark',
+  'Resolved': 'text-bg-success',
+  'Rejected': 'text-bg-danger'
+} %}
+
+{% set priority_styles = {
+  'High': 'bg-danger-subtle text-danger border border-danger-subtle',
+  'Medium': 'bg-warning-subtle text-warning-emphasis border border-warning-subtle',
+  'Low': 'bg-info-subtle text-info-emphasis border border-info-subtle'
+} %}
+
+<section class="py-4 py-md-5">
+  <div class="container">
+    {% set active_admin_tab = 'dashboard' %}
+    {% include "admin/_admin_nav.html" %}
+
+    <!-- Header -->
+    <div class="cp-card p-4 mb-4 cp-admin-banner">
+      <div class="row align-items-center gy-3">
+        <div class="col-lg-8">
+          <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+            <h1 class="h3 fw-bold mb-0">Municipal Administrator Dashboard</h1>
+            {% if not is_demo_preview %}
+              {% set current_scope = active_admin_city | default('all') %}
+              <span class="badge bg-dark text-white">
+                {{ 'All Cities' if current_scope == 'all' else current_scope ~ ' Only' }}
+              </span>
+            {% endif %}
+          </div>
+          <p class="text-muted mb-0">
+            Monitor reported civic issues, assign municipal departments, update status workflows, and inspect problem sites on the map.
+          </p>
+        </div>
+        <div class="col-lg-4 text-lg-end d-flex flex-wrap justify-content-lg-end gap-2">
+          <a href="{{ url_for('admin.complaints') }}" class="btn btn-cp-primary btn-sm px-3">
+            <i class="bi bi-table me-1"></i>Manage Complaints
+          </a>
+          <a href="{{ url_for('admin.map_view') }}" class="btn btn-cp-accent btn-sm px-3">
+            <i class="bi bi-geo-alt me-1"></i>Open Problem Map
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Summary KPI Cards (Computed from actual complaints list) -->
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-md-4 col-xl-2">
+        <div class="cp-card p-3 h-100">
+          <div class="small text-muted fw-semibold text-uppercase">Total</div>
+          <div class="h2 fw-bold mb-0 mt-1">{{ counts.total }}</div>
+          <div class="small text-muted">All records</div>
+        </div>
+      </div>
+
+      <div class="col-6 col-md-4 col-xl-2">
+        <div class="cp-card p-3 h-100">
+          <div class="small text-muted fw-semibold text-uppercase">Submitted</div>
+          <div class="h2 fw-bold mb-0 mt-1">{{ counts.submitted }}</div>
+          <div class="small text-muted">New intake</div>
+        </div>
+      </div>
+
+      <div class="col-6 col-md-4 col-xl-2">
+        <div class="cp-card p-3 h-100">
+          <div class="small text-muted fw-semibold text-uppercase">Under Review</div>
+          <div class="h2 fw-bold mb-0 mt-1">{{ counts.under_review }}</div>
+          <div class="small text-muted">Triage queue</div>
+        </div>
+      </div>
+
+      <div class="col-6 col-md-4 col-xl-2">
+        <div class="cp-card p-3 h-100">
+          <div class="small text-muted fw-semibold text-uppercase">In Progress</div>
+          <div class="h2 fw-bold mb-0 mt-1">{{ counts.in_progress }}</div>
+          <div class="small text-muted">Field work</div>
+        </div>
+      </div>
+
+      <div class="col-6 col-md-4 col-xl-2">
+        <div class="cp-card p-3 h-100">
+          <div class="small text-muted fw-semibold text-uppercase">Resolved</div>
+          <div class="h2 fw-bold text-success mb-0 mt-1">{{ counts.resolved }}</div>
+          <div class="small text-muted">Completed</div>
+        </div>
+      </div>
+
+      <div class="col-6 col-md-4 col-xl-2">
+        <div class="cp-card p-3 h-100">
+          <div class="small text-muted fw-semibold text-uppercase">High Priority</div>
+          <div class="h2 fw-bold text-danger mb-0 mt-1">{{ counts.high_priority }}</div>
+          <div class="small text-muted">Urgent attention</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- City Breakdown & Recent Queue -->
+    <div class="row g-4">
+      <div class="col-lg-4">
+        <div class="cp-card p-4 h-100">
+          <h2 class="h5 fw-bold mb-3">
+            <i class="bi bi-buildings text-primary me-2"></i>City Breakdown
+          </h2>
+          <ul class="list-group list-group-flush small">
+            {% set scope_city = active_admin_city | default('all') %}
+            <li class="list-group-item d-flex justify-content-between align-items-center px-0 {{ 'fw-semibold text-primary' if scope_city == 'Mumbai' else '' }}">
+              <span><i class="bi bi-geo-alt-fill text-danger me-2"></i>Mumbai</span>
+              <span class="badge text-bg-light border">{{ counts.mumbai }}</span>
+            </li>
+            <li class="list-group-item d-flex justify-content-between align-items-center px-0 {{ 'fw-semibold text-primary' if scope_city == 'Pune' else '' }}">
+              <span><i class="bi bi-geo-alt-fill text-danger me-2"></i>Pune</span>
+              <span class="badge text-bg-light border">{{ counts.pune }}</span>
+            </li>
+            <li class="list-group-item d-flex justify-content-between align-items-center px-0 {{ 'fw-semibold text-primary' if scope_city == 'Nashik' else '' }}">
+              <span><i class="bi bi-geo-alt-fill text-danger me-2"></i>Nashik</span>
+              <span class="badge text-bg-light border">{{ counts.nashik }}</span>
+            </li>
+          </ul>
+          <div class="mt-3 pt-3 border-top small">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <span class="text-muted">Overdue SLA Complaints:</span>
+              <span class="badge text-bg-danger">{{ counts.overdue }}</span>
+            </div>
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="text-muted">Escalated Complaints:</span>
+              <span class="badge text-bg-warning text-dark">{{ counts.escalated }}</span>
+            </div>
+            <div class="text-muted mb-3">
+              Rejected complaints: <strong>{{ counts.rejected }}</strong>.
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+              <a href="{{ url_for('admin.duplicates') }}" class="btn btn-outline-secondary btn-sm">Duplicate Alerts</a>
+              <a href="{{ url_for('admin.analytics') }}" class="btn btn-outline-secondary btn-sm">Analytics</a>
+              <a href="{{ url_for('admin.activity_log') }}" class="btn btn-outline-secondary btn-sm">Activity Log</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-8">
+        <div class="cp-card p-4 h-100">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="h5 fw-bold mb-0">Recent Complaints Queue</h2>
+            <a href="{{ url_for('admin.complaints') }}" class="btn btn-outline-primary btn-sm">
+              View All
+            </a>
+          </div>
+
+          {% if complaint_list %}
+            <div class="table-responsive">
+              <table class="table table-hover align-middle small mb-0">
+                <thead class="table-light">
+                  <tr>
+                    <th>ID</th>
+                    <th>Category &amp; Location</th>
+                    <th>Department</th>
+                    <th>Priority</th>
+                    <th>Status</th>
+                    <th class="text-end">Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for item in complaint_list %}
+                    <tr>
+                      <td class="fw-semibold text-nowrap">
+                        {{ item.complaint_code }}
+                        {% if item.is_demo %}<span class="badge bg-light text-secondary border ms-1">DEMO</span>{% endif %}
+                      </td>
+                      <td>
+                        <div class="fw-semibold">{{ item.category }}</div>
+                        <span class="text-muted">{{ item.city }} &middot; {{ item.locality }}</span>
+                      </td>
+                      <td class="text-muted">{{ item.assigned_department | default('Unassigned') }}</td>
+                      <td>
+                        <span class="badge {{ priority_styles.get(item.priority, 'bg-light text-dark border') }}">
+                          {{ item.priority }}
+                        </span>
+                      </td>
+                      <td>
+                        <span class="badge {{ status_styles.get(item.status, 'text-bg-secondary') }}">
+                          {{ item.status }}
+                        </span>
+                      </td>
+                      <td class="text-end text-nowrap">
+                        <a href="{{ url_for('admin.complaint_detail', complaint_id=item.id) }}"
+                           class="btn btn-outline-primary btn-sm">
+                          Manage
+                        </a>
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <p class="text-muted small mb-0">No complaints recorded yet.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

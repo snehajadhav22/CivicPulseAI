@@ -1,0 +1,356 @@
+{% extends "base.html" %}
+
+{% block title %}Submit Complaint – CivicPulse{% endblock %}
+
+{% block head_extra %}
+<!-- Leaflet CSS for Interactive OpenStreetMap Location Picker -->
+<link rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+      crossorigin="">
+{% endblock %}
+
+{% block content %}
+{% set form_data = form_data | default({}) %}
+<section class="py-4 py-md-5">
+  <div class="container">
+    <!-- Page Header -->
+    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
+      <div>
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb small mb-1">
+            <li class="breadcrumb-item">
+              <a href="{{ url_for('citizen.dashboard') }}" class="text-decoration-none">Citizen Dashboard</a>
+            </li>
+            <li class="breadcrumb-item active" aria-current="page">Submit Complaint</li>
+          </ol>
+        </nav>
+        <h1 class="h3 fw-bold mb-1">Submit a Civic Complaint</h1>
+        <p class="text-muted mb-0">
+          Report an issue in English, हिंदी, or मराठी and pin its exact location on the map.
+        </p>
+      </div>
+      <a href="{{ url_for('citizen.dashboard') }}" class="btn btn-outline-secondary btn-sm px-3 align-self-start align-self-md-center">
+        <i class="bi bi-arrow-left me-1"></i>Back to Dashboard
+      </a>
+    </div>
+
+    {% if is_demo_preview %}
+      <div class="alert alert-info border-info-subtle small shadow-sm mb-4" role="alert">
+        <i class="bi bi-info-circle me-1"></i>
+        <strong>Phase 2 UI Preview:</strong> Form validation, multilingual input, and map pinning are active.
+        Complaints are <strong>not</strong> saved to MongoDB yet until Phase 3.
+      </div>
+    {% endif %}
+
+    <form method="POST"
+          action="{{ url_for('citizen.submit_complaint') }}"
+          enctype="multipart/form-data"
+          id="complaintForm"
+          class="needs-validation"
+          novalidate
+          data-loading-form>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token is defined else '' }}">
+      <input type="hidden" id="locationSource" name="location_source" value="{{ form_data.get('location_source', 'manual') }}">
+      <input type="hidden" id="locationCapturedAt" name="location_captured_at" value="{{ form_data.get('location_captured_at', '') }}">
+      <input type="hidden" id="inputMode" name="input_mode" value="{{ form_data.get('input_mode', 'text') }}">
+      <div class="row g-4">
+        <!-- Left Column: Multilingual Complaint Details & Optional Photo -->
+        <div class="col-lg-7">
+          <div class="cp-card p-4 h-100">
+            <h2 class="h5 fw-bold mb-3">
+              <i class="bi bi-chat-square-text text-primary me-2"></i>Complaint Details
+            </h2>
+
+            {% set category_options = categories | default([
+              'Garbage and Sanitation',
+              'Roads and Potholes',
+              'Water Supply and Leakage',
+              'Streetlights',
+              'Drainage',
+              'Other / Unsure'
+            ]) %}
+            {% set city_options = cities | default(['Mumbai', 'Pune', 'Nashik']) %}
+
+            <div class="row g-3 mb-3">
+              <div class="col-md-4">
+                <label for="complaintLanguage" class="form-label fw-semibold">Complaint Language</label>
+                {% set selected_lang = form_data.get('language', 'en') %}
+                <select class="form-select" id="complaintLanguage" name="language" required>
+                  <option value="en" {% if selected_lang == 'en' %}selected{% endif %}>English</option>
+                  <option value="hi" {% if selected_lang == 'hi' %}selected{% endif %}>हिंदी (Hindi)</option>
+                  <option value="mr" {% if selected_lang == 'mr' %}selected{% endif %}>मराठी (Marathi)</option>
+                </select>
+                <div class="invalid-feedback">
+                  Please choose the complaint language.
+                </div>
+              </div>
+
+              <div class="col-md-4">
+                <label for="complaintCategory" class="form-label fw-semibold">Category</label>
+                {% set selected_category = form_data.get('category', '') %}
+                <select class="form-select" id="complaintCategory" name="category" required>
+                  <option value="" {% if not selected_category %}selected{% endif %} disabled>Select category...</option>
+                  {% for cat_opt in category_options %}
+                    <option value="{{ cat_opt }}" {% if selected_category == cat_opt %}selected{% endif %}>{{ cat_opt }}</option>
+                  {% endfor %}
+                </select>
+                <div class="invalid-feedback">
+                  Please select a complaint category.
+                </div>
+              </div>
+
+              <div class="col-md-4">
+                <label for="complaintCity" class="form-label fw-semibold">City</label>
+                {% set selected_city = form_data.get('city', 'Pune') %}
+                <select class="form-select" id="complaintCity" name="city" required>
+                  <option value="" {% if not selected_city %}selected{% endif %} disabled>Select city...</option>
+                  {% for city_opt in city_options %}
+                    <option value="{{ city_opt }}" {% if selected_city == city_opt %}selected{% endif %}>{{ city_opt }}</option>
+                  {% endfor %}
+                </select>
+                <div class="invalid-feedback">
+                  Please select a city.
+                </div>
+              </div>
+            </div>
+
+            <div class="row g-3 mb-3">
+              <div class="col-md-6">
+                <label for="complaintLocality" class="form-label fw-semibold">Locality / Area / Ward</label>
+                <input type="text"
+                       class="form-control"
+                       id="complaintLocality"
+                       name="locality"
+                       value="{{ form_data.get('locality', '') }}"
+                       placeholder="e.g., Kothrud, Andheri West, Panchavati"
+                       minlength="2"
+                       maxlength="100"
+                       required>
+                <div class="invalid-feedback">
+                  Please enter the locality or area name (2–100 characters).
+                </div>
+              </div>
+
+              <div class="col-md-6">
+                <label for="addressNote" class="form-label fw-semibold">
+                  Landmark / Street <span class="text-muted fw-normal">(Optional)</span>
+                </label>
+                <input type="text"
+                       class="form-control"
+                       id="addressNote"
+                       name="address_note"
+                       value="{{ form_data.get('address_note', '') }}"
+                       placeholder="e.g., Near City Hospital Gate 2"
+                       maxlength="200">
+              </div>
+            </div>
+
+            <!-- Optional Voice Complaint Input (Web Speech API) -->
+            <div id="voiceDictationPanel" class="cp-voice-panel p-3 rounded-3 border bg-light-subtle mb-3">
+              <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                <div class="fw-semibold small d-flex align-items-center gap-2">
+                  <span><i class="bi bi-mic-fill text-primary me-1"></i>Voice Complaint Input</span>
+                  <span class="badge text-bg-secondary" id="voiceListeningBadge">Idle</span>
+                  <span class="text-muted fw-normal">(Optional)</span>
+                </div>
+                <span class="badge bg-white text-dark border" id="voiceLocaleBadge">Voice Locale: en-IN</span>
+              </div>
+
+              <div class="d-flex flex-wrap gap-2 mb-2">
+                <button type="button" class="btn btn-cp-primary btn-sm" id="voiceStartBtn">
+                  <i class="bi bi-mic me-1"></i>Start
+                </button>
+                <button type="button" class="btn btn-outline-danger btn-sm" id="voiceStopBtn" disabled>
+                  <i class="bi bi-stop-circle me-1"></i>Stop
+                </button>
+                <button type="button" class="btn btn-outline-warning text-dark btn-sm" id="voiceRetryBtn">
+                  <i class="bi bi-arrow-repeat me-1"></i>Retry
+                </button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" id="voiceClearBtn">
+                  <i class="bi bi-eraser me-1"></i>Clear
+                </button>
+              </div>
+
+              <p class="small text-muted mb-2" id="voiceDictationStatus">
+                Click "Start" to dictate in your selected language, then review and edit the text before applying. Normal typing always works below.
+              </p>
+
+              <label for="voiceTranscriptInput" class="form-label small fw-semibold mb-1">
+                Recognized Speech (Review &amp; Edit Before Applying)
+              </label>
+              <textarea class="form-control form-control-sm mb-2"
+                        id="voiceTranscriptInput"
+                        rows="2"
+                        placeholder="Recognized speech appears here so you can review or edit it first..."></textarea>
+
+              <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-outline-primary btn-sm" id="voiceApplyBtn">
+                  <i class="bi bi-check2 me-1"></i>Apply to Description
+                </button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" id="voiceAppendBtn">
+                  <i class="bi bi-plus-lg me-1"></i>Append to Description
+                </button>
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <label for="complaintDescription" class="form-label fw-semibold mb-0">
+                  Complaint Description
+                </label>
+                <small class="text-muted" id="charCountLabel">0 / 1000</small>
+              </div>
+              <textarea class="form-control"
+                        id="complaintDescription"
+                        name="description"
+                        rows="5"
+                        minlength="15"
+                        maxlength="1000"
+                        placeholder="Describe the civic issue clearly..."
+                        required>{{ form_data.get('description', '') }}</textarea>
+              <div class="invalid-feedback">
+                Please provide a clear complaint description (at least 15 characters).
+              </div>
+              <div class="form-text">
+                Write naturally in your selected language. Avoid including personal phone numbers or private details.
+              </div>
+              {% if not is_demo_preview %}
+                <div class="mt-2">
+                  <button type="button"
+                          class="btn btn-outline-secondary btn-sm"
+                          id="mlSuggestBtn"
+                          data-suggest-url="{{ url_for('citizen.ml_suggest') }}">
+                    <i class="bi bi-magic me-1"></i>Preview AI Suggestion (Optional)
+                  </button>
+                  <div id="mlSuggestResult" class="alert small py-2 px-3 mt-2 mb-0 d-none" role="status"></div>
+                </div>
+              {% endif %}
+            </div>
+
+            <!-- Optional Image Upload -->
+            <div class="mb-0">
+              <label for="complaintImage" class="form-label fw-semibold">
+                Upload Photo Evidence <span class="text-muted fw-normal">(Optional, max 5 MB)</span>
+              </label>
+              <input class="form-control"
+                     type="file"
+                     id="complaintImage"
+                     name="complaint_image"
+                     accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+              <div class="form-text">
+                {% if is_demo_preview %}
+                  Allowed formats: JPG, JPEG, PNG, WEBP (up to 5 MB). Final file security checks run on the server in Phase 3.
+                {% else %}
+                  Allowed formats: JPG, JPEG, PNG, WEBP (up to 5 MB). File format and content are verified securely on upload.
+                {% endif %}
+              </div>
+              <div class="text-danger small mt-1 d-none" id="imageErrorMsg"></div>
+
+              <div class="cp-image-preview mt-3 p-2 border rounded bg-light d-none" id="imagePreviewBox">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                  <small class="fw-semibold text-truncate me-2" id="imageFileName"></small>
+                  <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2" id="removeImageBtn">
+                    Remove
+                  </button>
+                </div>
+                <img src="#" alt="Selected complaint preview" id="imagePreviewImg" class="img-fluid">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Interactive Leaflet Map & ML Triage Notice -->
+        <div class="col-lg-5 d-flex flex-column gap-4">
+          <div class="cp-card p-4">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+              <h2 class="h5 fw-bold mb-0">
+                <i class="bi bi-geo-alt-fill text-danger me-1"></i>Pin Location
+              </h2>
+              <button type="button" class="btn btn-outline-primary btn-sm" id="useLocationBtn">
+                <i class="bi bi-crosshair me-1"></i>Use My Current Location
+              </button>
+            </div>
+
+            <p class="small text-muted mb-2" id="mapStatusMsg">
+              Click anywhere on the map to drop a pin, or drag the marker to adjust.
+            </p>
+
+            <div id="complaintMap"
+                 class="cp-map-picker mb-3"
+                 style="height: 340px; min-height: 300px; width: 100%;"
+                 aria-label="Interactive complaint location map"></div>
+
+            <div class="row g-2">
+              <div class="col-6">
+                <label for="latitude" class="form-label small fw-semibold mb-1">Latitude</label>
+                <input type="number"
+                       step="any"
+                       min="-90"
+                       max="90"
+                       class="form-control form-control-sm"
+                       id="latitude"
+                       name="latitude"
+                       value="{{ form_data.get('latitude', '') }}"
+                       placeholder="e.g., 18.520400"
+                       required>
+                <div class="invalid-feedback">
+                  Enter or pin a valid latitude (-90 to 90).
+                </div>
+              </div>
+              <div class="col-6">
+                <label for="longitude" class="form-label small fw-semibold mb-1">Longitude</label>
+                <input type="number"
+                       step="any"
+                       min="-180"
+                       max="180"
+                       class="form-control form-control-sm"
+                       id="longitude"
+                       name="longitude"
+                       value="{{ form_data.get('longitude', '') }}"
+                       placeholder="e.g., 73.856700"
+                       required>
+                <div class="invalid-feedback">
+                  Enter or pin a valid longitude (-180 to 180).
+                </div>
+              </div>
+            </div>
+            <div class="form-text mt-2">
+              Pin on the map above, or enter coordinates manually if map tiles are unavailable.
+            </div>
+          </div>
+
+          <!-- Honest Automated Triage Explanation (No fake predictions) -->
+          <div class="cp-card p-4 bg-light-subtle">
+            <h3 class="h6 fw-bold mb-2">
+              <i class="bi bi-cpu text-success me-2"></i>What Happens After Submission?
+            </h3>
+            <ul class="small text-muted mb-0 ps-3">
+              <li class="mb-1">Your text is cleaned and analyzed by our NLP pipeline.</li>
+              <li class="mb-1">Trained ML models will predict the complaint <strong>category</strong> and <strong>priority</strong>.</li>
+              <li>Nearby similar complaints in the same city are flagged for admin review (never auto-merged across different locations).</li>
+            </ul>
+          </div>
+
+          <button type="submit"
+                  class="btn btn-cp-accent btn-lg w-100 py-2"
+                  data-loading-text="Submitting complaint...">
+            <i class="bi bi-send me-2"></i>Submit Complaint
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<!-- Leaflet JS -->
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+        crossorigin=""></script>
+<script src="{{ url_for('static', filename='js/map_picker.js') }}"></script>
+{% if not is_demo_preview %}
+  <script src="{{ url_for('static', filename='js/citizen_ml_suggest.js') }}"></script>
+{% endif %}
+{% endblock %}

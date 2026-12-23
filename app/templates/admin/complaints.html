@@ -1,0 +1,328 @@
+{% extends "base.html" %}
+
+{% block title %}Complaint Management – CivicPulse Admin{% endblock %}
+
+{% block content %}
+{% set complaint_list = complaints | default([]) %}
+{% set active_filters = filters | default({'q': '', 'city': 'all', 'category': 'all', 'priority': 'all', 'status': 'all', 'overdue': false, 'sort': 'newest'}) %}
+{% set pg = pagination | default({'page': 1, 'per_page': 5, 'total_matching': complaint_list | length, 'total_all': complaint_list | length, 'total_pages': 1}) %}
+
+{% set status_styles = {
+  'Submitted': 'text-bg-secondary',
+  'Under Review': 'text-bg-info text-dark',
+  'In Progress': 'text-bg-warning text-dark',
+  'Resolved': 'text-bg-success',
+  'Rejected': 'text-bg-danger'
+} %}
+
+{% set priority_styles = {
+  'High': 'bg-danger-subtle text-danger border border-danger-subtle',
+  'Medium': 'bg-warning-subtle text-warning-emphasis border border-warning-subtle',
+  'Low': 'bg-info-subtle text-info-emphasis border border-info-subtle'
+} %}
+
+<section class="py-4 py-md-5">
+  <div class="container">
+    {% set active_admin_tab = 'complaints' %}
+    {% include "admin/_admin_nav.html" %}
+
+    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2 mb-4">
+      <div>
+        <h1 class="h3 fw-bold mb-1">Complaint Management</h1>
+        <p class="text-muted mb-0">
+          Search and filter reported civic issues across cities, categories, priorities, and statuses.
+        </p>
+      </div>
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <span class="small text-muted" id="adminVisibleCount">
+          {% if is_demo_preview %}
+            Showing {{ complaint_list | length }} of {{ complaint_list | length }} complaints
+          {% else %}
+            Showing {{ complaint_list | length }} of {{ pg.total_matching }} matching ({{ pg.total_all }} total)
+          {% endif %}
+        </span>
+        <form method="POST" action="{{ url_for('admin.export_csv') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token is defined else '' }}">
+          <input type="hidden" name="source" value="complaints">
+          {% if not is_demo_preview %}
+            <input type="hidden" name="q" value="{{ active_filters.q }}">
+            <input type="hidden" name="city" value="{{ active_filters.city }}">
+            <input type="hidden" name="category" value="{{ active_filters.category }}">
+            <input type="hidden" name="priority" value="{{ active_filters.priority }}">
+            <input type="hidden" name="status" value="{{ active_filters.status }}">
+            <input type="hidden" name="overdue" value="{{ '1' if active_filters.overdue else '' }}">
+          {% endif %}
+          <button type="submit" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-filetype-csv me-1"></i>{% if is_demo_preview %}Export CSV (Preview Only){% else %}Export CSV{% endif %}
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Search, Filter, Overdue Toggle & Page Size Bar -->
+    <div class="cp-card p-3 p-md-4 mb-4">
+      {% if not is_demo_preview %}<form method="GET" action="{{ url_for('admin.complaints') }}" id="adminFilterForm">{% endif %}
+      <div class="row g-2 mb-2">
+        <div class="col-12 col-lg-4">
+          <div class="input-group input-group-sm">
+            <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+            <input type="search"
+                   class="form-control"
+                   id="adminSearchInput"
+                   name="q"
+                   value="{{ active_filters.q }}"
+                   placeholder="Search ID, locality, description, dept..."
+                   aria-label="Search complaints">
+          </div>
+        </div>
+
+        <div class="col-6 col-md-3 col-lg-2">
+          {% set locked_city = (not is_demo_preview) and (active_admin_city | default('all') != 'all') %}
+          {% if locked_city %}
+            <input type="hidden" name="city" value="{{ active_admin_city }}">
+          {% endif %}
+          <select class="form-select form-select-sm"
+                  id="adminCityFilter"
+                  name="{{ 'city_locked' if locked_city else 'city' }}"
+                  aria-label="Filter by city"
+                  {% if locked_city %}disabled title="City scope is locked by the admin workspace selector above"{% endif %}>
+            <option value="all" {% if active_filters.city == 'all' %}selected{% endif %}>All Cities</option>
+            <option value="Mumbai" {% if active_filters.city == 'Mumbai' %}selected{% endif %}>Mumbai</option>
+            <option value="Pune" {% if active_filters.city == 'Pune' %}selected{% endif %}>Pune</option>
+            <option value="Nashik" {% if active_filters.city == 'Nashik' %}selected{% endif %}>Nashik</option>
+          </select>
+        </div>
+
+        <div class="col-6 col-md-3 col-lg-2">
+          <select class="form-select form-select-sm" id="adminCategoryFilter" name="category" aria-label="Filter by category">
+            <option value="all" {% if active_filters.category == 'all' %}selected{% endif %}>All Categories</option>
+            <option value="Garbage and Sanitation" {% if active_filters.category == 'Garbage and Sanitation' %}selected{% endif %}>Garbage &amp; Sanitation</option>
+            <option value="Roads and Potholes" {% if active_filters.category == 'Roads and Potholes' %}selected{% endif %}>Roads &amp; Potholes</option>
+            <option value="Water Supply and Leakage" {% if active_filters.category == 'Water Supply and Leakage' %}selected{% endif %}>Water Supply &amp; Leakage</option>
+            <option value="Streetlights" {% if active_filters.category == 'Streetlights' %}selected{% endif %}>Streetlights</option>
+            <option value="Drainage" {% if active_filters.category == 'Drainage' %}selected{% endif %}>Drainage</option>
+            <option value="Other / Unsure" {% if active_filters.category == 'Other / Unsure' %}selected{% endif %}>Other / Unsure</option>
+          </select>
+        </div>
+
+        <div class="col-6 col-md-3 col-lg-2">
+          <select class="form-select form-select-sm" id="adminPriorityFilter" name="priority" aria-label="Filter by priority">
+            <option value="all" {% if active_filters.priority == 'all' %}selected{% endif %}>All Priorities</option>
+            <option value="High" {% if active_filters.priority == 'High' %}selected{% endif %}>High</option>
+            <option value="Medium" {% if active_filters.priority == 'Medium' %}selected{% endif %}>Medium</option>
+            <option value="Low" {% if active_filters.priority == 'Low' %}selected{% endif %}>Low</option>
+            <option value="Pending" {% if active_filters.priority == 'Pending' %}selected{% endif %}>Pending</option>
+          </select>
+        </div>
+
+        <div class="col-6 col-md-3 col-lg-2">
+          <select class="form-select form-select-sm" id="adminStatusFilter" name="status" aria-label="Filter by status">
+            <option value="all" {% if active_filters.status == 'all' %}selected{% endif %}>All Statuses</option>
+            <option value="Submitted" {% if active_filters.status == 'Submitted' %}selected{% endif %}>Submitted</option>
+            <option value="Under Review" {% if active_filters.status == 'Under Review' %}selected{% endif %}>Under Review</option>
+            <option value="In Progress" {% if active_filters.status == 'In Progress' %}selected{% endif %}>In Progress</option>
+            <option value="Resolved" {% if active_filters.status == 'Resolved' %}selected{% endif %}>Resolved</option>
+            <option value="Rejected" {% if active_filters.status == 'Rejected' %}selected{% endif %}>Rejected</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-2 border-top">
+        <div class="d-flex flex-wrap align-items-center gap-3">
+          <div class="form-check form-switch mb-0">
+            <input class="form-check-input" type="checkbox" role="switch" id="adminOverdueFilter"
+                   name="overdue" value="1" {% if active_filters.overdue %}checked{% endif %}>
+            <label class="form-check-label small fw-semibold" for="adminOverdueFilter">
+              Overdue / Escalated Only
+            </label>
+          </div>
+          {% if not is_demo_preview %}
+            <select class="form-select form-select-sm" id="adminSortSelect" name="sort" style="width: auto;" aria-label="Sort complaints">
+              <option value="newest" {% if active_filters.sort == 'newest' %}selected{% endif %}>Newest First</option>
+              <option value="oldest" {% if active_filters.sort == 'oldest' %}selected{% endif %}>Oldest First</option>
+              <option value="priority" {% if active_filters.sort == 'priority' %}selected{% endif %}>Priority (High first)</option>
+            </select>
+          {% endif %}
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <label for="adminPageSize" class="small text-muted mb-0">Rows per page:</label>
+          <select class="form-select form-select-sm" id="adminPageSize" name="per_page" style="width: auto;" aria-label="Rows per page">
+            <option value="3" {% if pg.per_page == 3 %}selected{% endif %}>3</option>
+            <option value="5" {% if pg.per_page == 5 %}selected{% endif %}>5</option>
+            <option value="10" {% if pg.per_page == 10 %}selected{% endif %}>10</option>
+            <option value="25" {% if pg.per_page == 25 %}selected{% endif %}>25</option>
+          </select>
+          {% if not is_demo_preview %}
+            <button type="submit" class="btn btn-cp-primary btn-sm">Apply</button>
+            <a href="{{ url_for('admin.complaints') }}" class="btn btn-outline-secondary btn-sm">Reset</a>
+          {% endif %}
+        </div>
+      </div>
+      {% if not is_demo_preview %}</form>{% endif %}
+    </div>
+
+    <div class="cp-card p-3 p-md-4" id="adminComplaintsContainer"
+         data-server-paginated="{{ 'false' if is_demo_preview else 'true' }}">
+      {% if complaint_list %}
+        <!-- Desktop Table -->
+        <div class="table-responsive d-none d-lg-block">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Complaint ID</th>
+                <th>Category &amp; Locality</th>
+                <th>Department &amp; Staff</th>
+                <th>Date</th>
+                <th>Priority</th>
+                <th>Status</th>
+                <th class="text-end">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in complaint_list %}
+                {% set search_blob = (item.complaint_code ~ ' ' ~ item.category ~ ' ' ~ item.city ~ ' ' ~ item.locality ~ ' ' ~ item.description ~ ' ' ~ (item.assigned_department | default('')) ~ ' ' ~ (item.assigned_staff | default(''))) | lower %}
+                <tr class="cp-admin-row"
+                    data-city="{{ item.city }}"
+                    data-category="{{ item.category }}"
+                    data-priority="{{ item.priority }}"
+                    data-status="{{ item.status }}"
+                    data-overdue="{{ 'true' if (item.is_overdue or item.is_escalated) else 'false' }}"
+                    data-search="{{ search_blob }}">
+                  <td class="fw-semibold text-nowrap">
+                    {{ item.complaint_code }}
+                    {% if item.is_demo %}<span class="badge bg-light text-secondary border ms-1">DEMO</span>{% endif %}
+                    {% if item.is_overdue %}<span class="badge text-bg-danger ms-1">Overdue</span>{% endif %}
+                    {% if item.is_escalated %}<span class="badge text-bg-warning text-dark ms-1">Escalated</span>{% endif %}
+                  </td>
+                  <td>
+                    <div class="fw-semibold">{{ item.category }}</div>
+                    <small class="text-muted">{{ item.city }} &middot; {{ item.locality }} &middot; {{ item.language | upper }}</small>
+                  </td>
+                  <td class="small text-muted">
+                    <div>{{ item.assigned_department | default('Unassigned') }}</div>
+                    {% if item.assigned_staff %}
+                      <small class="text-secondary">{{ item.assigned_staff }}</small>
+                    {% endif %}
+                  </td>
+                  <td class="small text-muted text-nowrap">{{ item.submitted_date }}</td>
+                  <td>
+                    <span class="badge {{ priority_styles.get(item.priority, 'bg-light text-dark border') }}">
+                      {{ item.priority }}
+                    </span>
+                  </td>
+                  <td>
+                    <span class="badge {{ status_styles.get(item.status, 'text-bg-secondary') }}">
+                      {{ item.status }}
+                    </span>
+                  </td>
+                  <td class="text-end text-nowrap">
+                    <a href="{{ url_for('admin.complaint_detail', complaint_id=item.id) }}"
+                       class="btn btn-outline-primary btn-sm">
+                      Manage
+                    </a>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Mobile & Tablet Stacked Cards -->
+        <div class="d-lg-none d-flex flex-column gap-3" id="adminMobileList">
+          {% for item in complaint_list %}
+            {% set search_blob = (item.complaint_code ~ ' ' ~ item.category ~ ' ' ~ item.city ~ ' ' ~ item.locality ~ ' ' ~ item.description ~ ' ' ~ (item.assigned_department | default('')) ~ ' ' ~ (item.assigned_staff | default(''))) | lower %}
+            <div class="border rounded-3 p-3 bg-light-subtle cp-admin-row"
+                 data-city="{{ item.city }}"
+                 data-category="{{ item.category }}"
+                 data-priority="{{ item.priority }}"
+                 data-status="{{ item.status }}"
+                 data-overdue="{{ 'true' if (item.is_overdue or item.is_escalated) else 'false' }}"
+                 data-search="{{ search_blob }}">
+              <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                <div>
+                  <div class="fw-bold small">
+                    {{ item.complaint_code }}
+                    {% if item.is_demo %}<span class="badge bg-light text-secondary border ms-1">DEMO</span>{% endif %}
+                    {% if item.is_overdue %}<span class="badge text-bg-danger ms-1">Overdue</span>{% endif %}
+                    {% if item.is_escalated %}<span class="badge text-bg-warning text-dark ms-1">Escalated</span>{% endif %}
+                  </div>
+                  <div class="fw-semibold mt-1">{{ item.category }}</div>
+                </div>
+                <span class="badge {{ status_styles.get(item.status, 'text-bg-secondary') }}">
+                  {{ item.status }}
+                </span>
+              </div>
+
+              <div class="small text-muted mb-3">
+                <div><i class="bi bi-geo-alt me-1"></i>{{ item.city }}, {{ item.locality }}</div>
+                <div><i class="bi bi-building me-1"></i>Dept: {{ item.assigned_department | default('Unassigned') }}</div>
+                <div><i class="bi bi-calendar3 me-1"></i>{{ item.submitted_date }}</div>
+              </div>
+
+              <div class="d-flex justify-content-between align-items-center">
+                <span class="badge {{ priority_styles.get(item.priority, 'bg-light text-dark border') }}">
+                  Priority: {{ item.priority }}
+                </span>
+                <a href="{{ url_for('admin.complaint_detail', complaint_id=item.id) }}"
+                   class="btn btn-outline-primary btn-sm">
+                  Manage
+                </a>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+
+        <div id="adminNoMatches" class="text-center py-4 d-none">
+          <i class="bi bi-funnel text-muted fs-2 d-block mb-2"></i>
+          <p class="fw-semibold mb-1">No complaints match your filters</p>
+          <button type="button" class="btn btn-sm btn-outline-secondary mt-2" id="adminResetFiltersBtn">
+            Reset All Filters
+          </button>
+        </div>
+
+        <!-- Pagination Bar -->
+        <nav aria-label="Complaint list pagination" id="adminPaginationNav"
+             class="d-flex flex-column flex-sm-row align-items-center justify-content-between gap-2 pt-3 mt-3 border-top">
+          {% if is_demo_preview %}
+            <small class="text-muted" id="adminPageInfo">Page 1 of 1</small>
+            <ul class="pagination pagination-sm mb-0" id="adminPaginationList"></ul>
+          {% else %}
+            <small class="text-muted" id="adminPageInfo">Page {{ pg.page }} of {{ pg.total_pages }}</small>
+            <ul class="pagination pagination-sm mb-0" id="adminPaginationList">
+              <li class="page-item {{ 'disabled' if pg.page <= 1 else '' }}">
+                <a class="page-link"
+                   href="{{ url_for('admin.complaints', page=pg.page - 1, per_page=pg.per_page, q=active_filters.q, city=active_filters.city, category=active_filters.category, priority=active_filters.priority, status=active_filters.status, sort=active_filters.sort, overdue=('1' if active_filters.overdue else '')) }}">
+                  Previous
+                </a>
+              </li>
+              {% for p_num in range(1, pg.total_pages + 1) %}
+                <li class="page-item {{ 'active' if p_num == pg.page else '' }}">
+                  <a class="page-link"
+                     href="{{ url_for('admin.complaints', page=p_num, per_page=pg.per_page, q=active_filters.q, city=active_filters.city, category=active_filters.category, priority=active_filters.priority, status=active_filters.status, sort=active_filters.sort, overdue=('1' if active_filters.overdue else '')) }}">
+                    {{ p_num }}
+                  </a>
+                </li>
+              {% endfor %}
+              <li class="page-item {{ 'disabled' if pg.page >= pg.total_pages else '' }}">
+                <a class="page-link"
+                   href="{{ url_for('admin.complaints', page=pg.page + 1, per_page=pg.per_page, q=active_filters.q, city=active_filters.city, category=active_filters.category, priority=active_filters.priority, status=active_filters.status, sort=active_filters.sort, overdue=('1' if active_filters.overdue else '')) }}">
+                  Next
+                </a>
+              </li>
+            </ul>
+          {% endif %}
+        </nav>
+      {% else %}
+        <p class="text-muted small mb-0">
+          {% if is_demo_preview %}No complaints available.{% else %}No complaints match the current criteria or none have been submitted yet.{% endif %}
+        </p>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/admin_complaints.js') }}"></script>
+{% endblock %}

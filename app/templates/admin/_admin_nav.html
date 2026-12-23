@@ -1,0 +1,83 @@
+{% if is_demo_preview %}
+  <div class="alert alert-warning border-warning-subtle small shadow-sm mb-3" role="alert">
+    <span class="badge text-bg-warning text-dark me-2">DEMO PREVIEW</span>
+    <strong>Admin UI Preview Mode:</strong> Sample records only. These routes are <strong>not</strong> protected by real admin authentication yet and must not be treated as production-secure (role-based auth and MongoDB integration are added in Phase 3).
+  </div>
+{% endif %}
+
+<div class="cp-card p-2 px-3 mb-4 cp-admin-subnav">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+    <ul class="nav nav-pills gap-1">
+      <li class="nav-item">
+        <a class="nav-link {{ 'active' if active_admin_tab == 'dashboard' else '' }}"
+           href="{{ url_for('admin.dashboard') }}">
+          <i class="bi bi-speedometer2 me-1"></i>Dashboard
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {{ 'active' if active_admin_tab == 'complaints' else '' }}"
+           href="{{ url_for('admin.complaints') }}">
+          <i class="bi bi-table me-1"></i>Complaints
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {{ 'active' if active_admin_tab == 'map' else '' }}"
+           href="{{ url_for('admin.map_view') }}">
+          <i class="bi bi-geo-alt me-1"></i>Location Map
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {{ 'active' if active_admin_tab == 'duplicates' else '' }}"
+           href="{{ url_for('admin.duplicates') }}">
+          <i class="bi bi-intersect me-1"></i>Duplicates
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {{ 'active' if active_admin_tab == 'analytics' else '' }}"
+           href="{{ url_for('admin.analytics') }}">
+          <i class="bi bi-bar-chart me-1"></i>Analytics
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {{ 'active' if active_admin_tab == 'activity_log' else '' }}"
+           href="{{ url_for('admin.activity_log') }}">
+          <i class="bi bi-journal-text me-1"></i>Activity Log
+        </a>
+      </li>
+    </ul>
+
+    {% if is_demo_preview %}
+      <span class="badge bg-dark-subtle text-dark border px-3 py-2">
+        <i class="bi bi-shield-lock me-1"></i>Admin Portal Preview
+      </span>
+    {% else %}
+      {% set current_scope = active_admin_city | default('all') %}
+      {% set scope_label = 'All Cities' if current_scope == 'all' else current_scope %}
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2" id="activeCityScopeBadge">
+          <i class="bi bi-geo-alt-fill me-1"></i>Active Scope: {{ scope_label }}
+        </span>
+
+        <form method="POST"
+              action="{{ url_for('admin.select_city') }}"
+              id="adminCityScopeForm"
+              class="d-flex align-items-center gap-1 m-0">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token is defined else '' }}">
+          <input type="hidden" name="next" value="{{ request.path }}">
+          <label for="adminCityScopeSelect" class="visually-hidden">Select Admin City Scope</label>
+          <select class="form-select form-select-sm"
+                  id="adminCityScopeSelect"
+                  name="city"
+                  aria-label="Select Admin City Scope"
+                  onchange="this.form.submit()">
+            <option value="all" {% if current_scope == 'all' %}selected{% endif %}>All Cities</option>
+            {% for city_opt in admin_city_options | default(['Mumbai', 'Pune', 'Nashik']) %}
+              <option value="{{ city_opt }}" {% if current_scope == city_opt %}selected{% endif %}>{{ city_opt }}</option>
+            {% endfor %}
+          </select>
+          <button type="submit" class="btn btn-outline-primary btn-sm">Go</button>
+        </form>
+      </div>
+    {% endif %}
+  </div>
+</div>

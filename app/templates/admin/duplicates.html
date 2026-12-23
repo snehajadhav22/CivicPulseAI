@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+
+{% block title %}Duplicate Complaint Review – CivicPulse Admin{% endblock %}
+
+{% block content %}
+{% set pair_list = duplicate_pairs | default([]) %}
+<section class="py-4 py-md-5">
+  <div class="container">
+    {% set active_admin_tab = 'duplicates' %}
+    {% include "admin/_admin_nav.html" %}
+
+    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2 mb-4">
+      <div>
+        <h1 class="h3 fw-bold mb-1">Duplicate Complaint Review</h1>
+        <p class="text-muted mb-0">
+          Review potential duplicate suggestions flagged by semantic similarity, city, distance, and time.
+          {% if is_demo_preview %}
+            <span class="badge bg-info-subtle text-dark border ms-1">Planned in Phase 5 &amp; Phase 6</span>
+          {% endif %}
+        </p>
+      </div>
+      <span class="badge text-bg-light border px-3 py-2">
+        {{ pair_list | length }} {% if is_demo_preview %}Pending DEMO Suggestion(s){% else %}Suggestion(s){% endif %}
+      </span>
+    </div>
+
+    <div class="alert alert-info border-info-subtle small shadow-sm mb-4" role="alert">
+      <i class="bi bi-shield-check me-1"></i>
+      <strong>Human-in-the-Loop Policy:</strong> CivicPulse never automatically merges complaints.
+      Similar complaints from different locations or wards must remain separate unless an administrator confirms a true duplicate.
+    </div>
+
+    {% if pair_list %}
+      <div class="d-flex flex-column gap-4">
+        {% for pair in pair_list %}
+          <div class="cp-card p-4">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pb-3 mb-3 border-bottom">
+              <div class="d-flex flex-wrap align-items-center gap-2">
+                {% if is_demo_preview %}
+                  <span class="badge text-bg-warning text-dark">DEMO SUGGESTION</span>
+                {% endif %}
+                <span class="fw-bold">{{ pair.pair_id }}</span>
+                <span class="badge {{ 'text-bg-danger' if pair.same_location else 'text-bg-secondary' }}">
+                  {{ 'Same Area (~' ~ pair.distance_meters ~ ' m)' if pair.same_location else 'Different Location (' ~ (pair.distance_meters / 1000) | round(1) ~ ' km apart)' }}
+                </span>
+              </div>
+              <div class="small text-muted">
+                Text Similarity: <strong>{{ (pair.text_similarity * 100) | round(0) | int }}%</strong>
+                &middot; Time Gap: <strong>{{ pair.time_diff_hours }}h</strong>
+                &middot; Status: <span class="badge bg-light text-dark border">{{ pair.review_status }}</span>
+              </div>
+            </div>
+
+            <div class="row g-3 mb-3">
+              <div class="col-md-6">
+                <div class="border rounded-3 p-3 h-100 bg-light-subtle">
+                  <div class="small text-muted fw-semibold text-uppercase mb-1">New Complaint</div>
+                  <div class="fw-bold mb-1">
+                    {% if pair.new_complaint.id %}
+                      <a href="{{ url_for('admin.complaint_detail', complaint_id=pair.new_complaint.id) }}" class="text-decoration-none">
+                        {{ pair.new_complaint.complaint_code }}
+                      </a>
+                    {% else %}
+                      {{ pair.new_complaint.complaint_code }}
+                    {% endif %}
+                    {% if is_demo_preview %}<span class="badge bg-light text-secondary border ms-1">DEMO</span>{% endif %}
+                  </div>
+                  <div class="small text-muted mb-2">
+                    {{ pair.new_complaint.category }} &middot; {{ pair.new_complaint.city }}, {{ pair.new_complaint.locality }}
+                    {% if pair.new_complaint.predicted_category or pair.new_complaint.predicted_priority %}
+                      <span class="d-block">
+                        ML Suggestion: {{ pair.new_complaint.predicted_category or 'N/A' }} / {{ pair.new_complaint.predicted_priority or 'N/A' }}
+                        &middot; Citizen Category: {{ pair.new_complaint.citizen_category | default(pair.new_complaint.category) }}
+                      </span>
+                    {% endif %}
+                  </div>
+                  <p class="small mb-0">{{ pair.new_complaint.description }}</p>
+                </div>
+              </div>
+
+              <div class="col-md-6">
+                <div class="border rounded-3 p-3 h-100 bg-light-subtle">
+                  <div class="small text-muted fw-semibold text-uppercase mb-1">Existing Complaint</div>
+                  <div class="fw-bold mb-1">
+                    {% if pair.existing_complaint.id %}
+                      <a href="{{ url_for('admin.complaint_detail', complaint_id=pair.existing_complaint.id) }}" class="text-decoration-none">
+                        {{ pair.existing_complaint.complaint_code }}
+                      </a>
+                    {% else %}
+                      {{ pair.existing_complaint.complaint_code }}
+                    {% endif %}
+                    {% if is_demo_preview %}<span class="badge bg-light text-secondary border ms-1">DEMO</span>{% endif %}
+                  </div>
+                  <div class="small text-muted mb-2">
+                    {{ pair.existing_complaint.category }} &middot; {{ pair.existing_complaint.city }}, {{ pair.existing_complaint.locality }}
+                  </div>
+                  <p class="small mb-0">{{ pair.existing_complaint.description }}</p>
+                </div>
+              </div>
+            </div>
+
+            <form method="POST" action="{{ url_for('admin.duplicates') }}" class="d-flex flex-wrap gap-2 align-items-center">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token is defined else '' }}">
+              <input type="hidden" name="pair_id" value="{{ pair.pair_id }}">
+              <button type="submit" name="decision" value="Confirmed Duplicate" class="btn btn-outline-danger btn-sm">
+                <i class="bi bi-link-45deg me-1"></i>Confirm Duplicate{% if is_demo_preview %} (Preview){% endif %}
+              </button>
+              <button type="submit" name="decision" value="Not Duplicate" class="btn btn-outline-success btn-sm">
+                <i class="bi bi-x-circle me-1"></i>Keep Separate / Not Duplicate{% if is_demo_preview %} (Preview){% endif %}
+              </button>
+              <small class="text-muted ms-md-auto">
+                {% if not pair.same_location %}
+                  Recommended: Keep separate (different geographic locations).
+                {% else %}
+                  Nearby location match — review carefully before confirming.
+                {% endif %}
+              </small>
+            </form>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="cp-card p-4 text-center text-muted small">
+        {% if is_demo_preview %}
+          No pending duplicate suggestions.
+        {% else %}
+          No duplicate complaint suggestions have been generated yet. Nearby same-city complaints with similar descriptions are automatically flagged for review when submitted.
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

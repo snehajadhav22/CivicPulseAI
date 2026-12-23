@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+
+{% block title %}Problem Location Map – CivicPulse Admin{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+      crossorigin="">
+{% endblock %}
+
+{% block content %}
+<section class="py-4 py-md-5">
+  <div class="container">
+    {% set active_admin_tab = 'map' %}
+    {% include "admin/_admin_nav.html" %}
+
+    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2 mb-3">
+      <div>
+        <h1 class="h3 fw-bold mb-1">Reported Problem Locations Map</h1>
+        <p class="text-muted mb-0">
+          {% set current_scope = active_admin_city | default('all') %}
+          {% if is_demo_preview or current_scope == 'all' %}
+            Inspect saved civic problem sites across Mumbai, Pune, and Nashik.
+          {% else %}
+            Inspect saved civic problem sites in <strong>{{ current_scope }}</strong>.
+          {% endif %}
+        </p>
+      </div>
+      <span class="small text-muted" id="adminMapCount">Loading pins...</span>
+    </div>
+
+    <!-- Map Filter & City Focus Bar -->
+    <div class="cp-card p-3 mb-4">
+      <div class="row g-2 align-items-center">
+        <div class="col-6 col-md-3">
+          {% set current_scope = active_admin_city | default('all') %}
+          {% set map_locked = (not is_demo_preview) and (current_scope != 'all') %}
+          <select class="form-select form-select-sm"
+                  id="mapCityFilter"
+                  aria-label="Filter map by city"
+                  {% if map_locked %}disabled{% endif %}>
+            <option value="all" {% if not map_locked %}selected{% endif %}>All Cities</option>
+            <option value="Mumbai" {% if map_locked and current_scope == 'Mumbai' %}selected{% endif %}>Mumbai</option>
+            <option value="Pune" {% if map_locked and current_scope == 'Pune' %}selected{% endif %}>Pune</option>
+            <option value="Nashik" {% if map_locked and current_scope == 'Nashik' %}selected{% endif %}>Nashik</option>
+          </select>
+        </div>
+
+        <div class="col-6 col-md-3">
+          <select class="form-select form-select-sm" id="mapCategoryFilter" aria-label="Filter map by category">
+            <option value="all" selected>All Categories</option>
+            <option value="Garbage and Sanitation">Garbage &amp; Sanitation</option>
+            <option value="Roads and Potholes">Roads &amp; Potholes</option>
+            <option value="Water Supply and Leakage">Water Supply &amp; Leakage</option>
+            <option value="Streetlights">Streetlights</option>
+            <option value="Drainage">Drainage</option>
+            <option value="Other / Unsure">Other / Unsure</option>
+          </select>
+        </div>
+
+        <div class="col-6 col-md-3">
+          <select class="form-select form-select-sm" id="mapPriorityFilter" aria-label="Filter map by priority">
+            <option value="all" selected>All Priorities</option>
+            <option value="High">High</option>
+            <option value="Medium">Medium</option>
+            <option value="Low">Low</option>
+            <option value="Pending">Pending</option>
+          </select>
+        </div>
+
+        <div class="col-6 col-md-3">
+          <select class="form-select form-select-sm" id="mapStatusFilter" aria-label="Filter map by status">
+            <option value="all" selected>All Statuses</option>
+            <option value="Submitted">Submitted</option>
+            <option value="Under Review">Under Review</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Resolved">Resolved</option>
+            <option value="Rejected">Rejected</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Interactive Map Card -->
+    <div class="cp-card p-3 p-md-4">
+      <div id="adminMapAlert" class="alert alert-warning d-none small mb-3" role="alert"></div>
+
+      <div id="adminComplaintsMap"
+           class="cp-admin-map mb-3"
+           style="height: 440px; min-height: 320px; width: 100%;"
+           data-active-city="{{ active_admin_city | default('all') }}"
+           aria-label="Reported civic complaints map"></div>
+
+      <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 small text-muted">
+        <div>
+          <i class="bi bi-shield-check text-success me-1"></i>
+          Markers show saved problem sites captured at complaint submission—never continuous citizen tracking.
+        </div>
+        <div class="d-flex gap-3">
+          <span><span class="badge text-bg-danger">High</span></span>
+          <span><span class="badge text-bg-warning text-dark">Medium</span></span>
+          <span><span class="badge text-bg-info text-dark">Low</span></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Safely serialized complaint data (never inline JS string concatenation) -->
+<script type="application/json" id="adminMapData">{{ map_complaints | tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+        crossorigin=""></script>
+<script src="{{ url_for('static', filename='js/admin_map.js') }}"></script>
+{% endblock %}

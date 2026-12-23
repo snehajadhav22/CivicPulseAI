@@ -1,0 +1,1041 @@
+{
+  "generated_at_utc": "2026-12-22T18:12:57Z",
+  "random_seed": 42,
+  "synthetic_disclaimer": "IMPORTANT: These baseline models were trained and evaluated exclusively on the synthetic multilingual CivicPulse dataset (is_synthetic=True). Metrics reflect performance on held-out synthetic phrasing stems and DO NOT establish real-world production accuracy on unseen citizen complaints.",
+  "leakage_checks": {
+    "split_integrity_verified": true,
+    "vectorizers_fitted_on_train_only": true,
+    "hyperparameters_selected_on_val_only": true,
+    "priority_features_text_only_no_rubric_leakage": true
+  },
+  "dataset_splits": {
+    "train": 2700,
+    "val": 675,
+    "test": 675,
+    "total": 4050,
+    "train_by_language": {
+      "en": 900,
+      "hi": 900,
+      "mr": 900
+    },
+    "test_by_language": {
+      "en": 225,
+      "hi": 225,
+      "mr": 225
+    }
+  },
+  "feature_pipeline": {
+    "word_tfidf": {
+      "ngram_range": [
+        1,
+        2
+      ],
+      "min_df": 2,
+      "max_features": 12000,
+      "sublinear_tf": true
+    },
+    "char_tfidf": {
+      "analyzer": "char_wb",
+      "ngram_range": [
+        3,
+        5
+      ],
+      "min_df": 3,
+      "max_features": 20000,
+      "sublinear_tf": true
+    },
+    "vocabulary_sizes": {
+      "category_total_features": 16126,
+      "priority_total_features": 16126
+    }
+  },
+  "models": {
+    "category": {
+      "algorithm": "LogisticRegression",
+      "selected_hyperparameters": {
+        "alpha": 0.2,
+        "class_weight": null
+      },
+      "validation_trials": [
+        {
+          "task": "category",
+          "alpha": 4.0,
+          "equivalent_C": 0.25,
+          "class_weight": "none",
+          "val_accuracy": 0.722963,
+          "val_macro_f1": 0.712422,
+          "val_weighted_f1": 0.712422
+        },
+        {
+          "task": "category",
+          "alpha": 2.0,
+          "equivalent_C": 0.5,
+          "class_weight": "none",
+          "val_accuracy": 0.728889,
+          "val_macro_f1": 0.718753,
+          "val_weighted_f1": 0.718753
+        },
+        {
+          "task": "category",
+          "alpha": 1.0,
+          "equivalent_C": 1.0,
+          "class_weight": "none",
+          "val_accuracy": 0.737778,
+          "val_macro_f1": 0.727696,
+          "val_weighted_f1": 0.727696
+        },
+        {
+          "task": "category",
+          "alpha": 0.5,
+          "equivalent_C": 2.0,
+          "class_weight": "none",
+          "val_accuracy": 0.734815,
+          "val_macro_f1": 0.724542,
+          "val_weighted_f1": 0.724542
+        },
+        {
+          "task": "category",
+          "alpha": 0.2,
+          "equivalent_C": 5.0,
+          "class_weight": "none",
+          "val_accuracy": 0.742222,
+          "val_macro_f1": 0.733088,
+          "val_weighted_f1": 0.733088
+        }
+      ],
+      "validation_best_metrics": {
+        "support": 675,
+        "labels": [
+          "Garbage and Sanitation",
+          "Roads and Potholes",
+          "Water Supply and Leakage",
+          "Streetlights",
+          "Drainage"
+        ],
+        "accuracy": 0.742222,
+        "precision_macro": 0.737488,
+        "recall_macro": 0.742222,
+        "macro_f1": 0.733088,
+        "precision_weighted": 0.737488,
+        "recall_weighted": 0.742222,
+        "weighted_f1": 0.733088,
+        "confusion_matrix": [
+          [
+            135,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            14,
+            66,
+            0,
+            0,
+            55
+          ],
+          [
+            0,
+            0,
+            135,
+            0,
+            0
+          ],
+          [
+            15,
+            24,
+            0,
+            96,
+            0
+          ],
+          [
+            21,
+            24,
+            6,
+            15,
+            69
+          ]
+        ],
+        "classification_report": {
+          "Garbage and Sanitation": {
+            "precision": 0.7297297297297297,
+            "recall": 1.0,
+            "f1-score": 0.84375,
+            "support": 135.0
+          },
+          "Roads and Potholes": {
+            "precision": 0.5789473684210527,
+            "recall": 0.4888888888888889,
+            "f1-score": 0.5301204819277109,
+            "support": 135.0
+          },
+          "Water Supply and Leakage": {
+            "precision": 0.9574468085106383,
+            "recall": 1.0,
+            "f1-score": 0.9782608695652174,
+            "support": 135.0
+          },
+          "Streetlights": {
+            "precision": 0.8648648648648649,
+            "recall": 0.7111111111111111,
+            "f1-score": 0.7804878048780488,
+            "support": 135.0
+          },
+          "Drainage": {
+            "precision": 0.5564516129032258,
+            "recall": 0.5111111111111111,
+            "f1-score": 0.5328185328185329,
+            "support": 135.0
+          },
+          "accuracy": 0.7422222222222222,
+          "macro avg": {
+            "precision": 0.7374880768859023,
+            "recall": 0.7422222222222222,
+            "f1-score": 0.7330875378379019,
+            "support": 675.0
+          },
+          "weighted avg": {
+            "precision": 0.7374880768859023,
+            "recall": 0.7422222222222222,
+            "f1-score": 0.7330875378379019,
+            "support": 675.0
+          }
+        },
+        "classification_report_text": "                          precision    recall  f1-score   support\n\n  Garbage and Sanitation       0.73      1.00      0.84       135\n      Roads and Potholes       0.58      0.49      0.53       135\nWater Supply and Leakage       0.96      1.00      0.98       135\n            Streetlights       0.86      0.71      0.78       135\n                Drainage       0.56      0.51      0.53       135\n\n                accuracy                           0.74       675\n               macro avg       0.74      0.74      0.73       675\n            weighted avg       0.74      0.74      0.73       675\n"
+      },
+      "test_overall": {
+        "support": 675,
+        "labels": [
+          "Garbage and Sanitation",
+          "Roads and Potholes",
+          "Water Supply and Leakage",
+          "Streetlights",
+          "Drainage"
+        ],
+        "accuracy": 0.604444,
+        "precision_macro": 0.648696,
+        "recall_macro": 0.604444,
+        "macro_f1": 0.614927,
+        "precision_weighted": 0.648696,
+        "recall_weighted": 0.604444,
+        "weighted_f1": 0.614927,
+        "confusion_matrix": [
+          [
+            107,
+            0,
+            18,
+            0,
+            10
+          ],
+          [
+            2,
+            66,
+            20,
+            11,
+            36
+          ],
+          [
+            0,
+            0,
+            68,
+            7,
+            60
+          ],
+          [
+            5,
+            15,
+            0,
+            99,
+            16
+          ],
+          [
+            27,
+            0,
+            40,
+            0,
+            68
+          ]
+        ],
+        "classification_report": {
+          "Garbage and Sanitation": {
+            "precision": 0.7588652482269503,
+            "recall": 0.7925925925925926,
+            "f1-score": 0.7753623188405797,
+            "support": 135.0
+          },
+          "Roads and Potholes": {
+            "precision": 0.8148148148148148,
+            "recall": 0.4888888888888889,
+            "f1-score": 0.6111111111111112,
+            "support": 135.0
+          },
+          "Water Supply and Leakage": {
+            "precision": 0.4657534246575342,
+            "recall": 0.5037037037037037,
+            "f1-score": 0.48398576512455516,
+            "support": 135.0
+          },
+          "Streetlights": {
+            "precision": 0.8461538461538461,
+            "recall": 0.7333333333333333,
+            "f1-score": 0.7857142857142857,
+            "support": 135.0
+          },
+          "Drainage": {
+            "precision": 0.35789473684210527,
+            "recall": 0.5037037037037037,
+            "f1-score": 0.41846153846153844,
+            "support": 135.0
+          },
+          "accuracy": 0.6044444444444445,
+          "macro avg": {
+            "precision": 0.6486964141390501,
+            "recall": 0.6044444444444445,
+            "f1-score": 0.614927003850414,
+            "support": 675.0
+          },
+          "weighted avg": {
+            "precision": 0.6486964141390501,
+            "recall": 0.6044444444444445,
+            "f1-score": 0.614927003850414,
+            "support": 675.0
+          }
+        },
+        "classification_report_text": "                          precision    recall  f1-score   support\n\n  Garbage and Sanitation       0.76      0.79      0.78       135\n      Roads and Potholes       0.81      0.49      0.61       135\nWater Supply and Leakage       0.47      0.50      0.48       135\n            Streetlights       0.85      0.73      0.79       135\n                Drainage       0.36      0.50      0.42       135\n\n                accuracy                           0.60       675\n               macro avg       0.65      0.60      0.61       675\n            weighted avg       0.65      0.60      0.61       675\n"
+      },
+      "test_per_language": {
+        "en": {
+          "support": 225,
+          "labels": [
+            "Garbage and Sanitation",
+            "Roads and Potholes",
+            "Water Supply and Leakage",
+            "Streetlights",
+            "Drainage"
+          ],
+          "accuracy": 0.364444,
+          "precision_macro": 0.453699,
+          "recall_macro": 0.364444,
+          "macro_f1": 0.379036,
+          "precision_weighted": 0.453699,
+          "recall_weighted": 0.364444,
+          "weighted_f1": 0.379036,
+          "confusion_matrix": [
+            [
+              30,
+              0,
+              5,
+              0,
+              10
+            ],
+            [
+              2,
+              17,
+              0,
+              5,
+              21
+            ],
+            [
+              0,
+              0,
+              15,
+              0,
+              30
+            ],
+            [
+              5,
+              15,
+              0,
+              9,
+              16
+            ],
+            [
+              12,
+              0,
+              22,
+              0,
+              11
+            ]
+          ],
+          "classification_report": {
+            "Garbage and Sanitation": {
+              "precision": 0.6122448979591837,
+              "recall": 0.6666666666666666,
+              "f1-score": 0.6382978723404256,
+              "support": 45.0
+            },
+            "Roads and Potholes": {
+              "precision": 0.53125,
+              "recall": 0.37777777777777777,
+              "f1-score": 0.44155844155844154,
+              "support": 45.0
+            },
+            "Water Supply and Leakage": {
+              "precision": 0.35714285714285715,
+              "recall": 0.3333333333333333,
+              "f1-score": 0.3448275862068966,
+              "support": 45.0
+            },
+            "Streetlights": {
+              "precision": 0.6428571428571429,
+              "recall": 0.2,
+              "f1-score": 0.3050847457627119,
+              "support": 45.0
+            },
+            "Drainage": {
+              "precision": 0.125,
+              "recall": 0.24444444444444444,
+              "f1-score": 0.16541353383458646,
+              "support": 45.0
+            },
+            "accuracy": 0.36444444444444446,
+            "macro avg": {
+              "precision": 0.4536989795918368,
+              "recall": 0.3644444444444444,
+              "f1-score": 0.37903643594061237,
+              "support": 225.0
+            },
+            "weighted avg": {
+              "precision": 0.45369897959183675,
+              "recall": 0.36444444444444446,
+              "f1-score": 0.37903643594061237,
+              "support": 225.0
+            }
+          },
+          "classification_report_text": "                          precision    recall  f1-score   support\n\n  Garbage and Sanitation       0.61      0.67      0.64        45\n      Roads and Potholes       0.53      0.38      0.44        45\nWater Supply and Leakage       0.36      0.33      0.34        45\n            Streetlights       0.64      0.20      0.31        45\n                Drainage       0.12      0.24      0.17        45\n\n                accuracy                           0.36       225\n               macro avg       0.45      0.36      0.38       225\n            weighted avg       0.45      0.36      0.38       225\n"
+        },
+        "hi": {
+          "support": 225,
+          "labels": [
+            "Garbage and Sanitation",
+            "Roads and Potholes",
+            "Water Supply and Leakage",
+            "Streetlights",
+            "Drainage"
+          ],
+          "accuracy": 0.635556,
+          "precision_macro": 0.676536,
+          "recall_macro": 0.635556,
+          "macro_f1": 0.61754,
+          "precision_weighted": 0.676536,
+          "recall_weighted": 0.635556,
+          "weighted_f1": 0.61754,
+          "confusion_matrix": [
+            [
+              45,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              15,
+              15,
+              0,
+              15
+            ],
+            [
+              0,
+              0,
+              23,
+              7,
+              15
+            ],
+            [
+              0,
+              0,
+              0,
+              45,
+              0
+            ],
+            [
+              15,
+              0,
+              15,
+              0,
+              15
+            ]
+          ],
+          "classification_report": {
+            "Garbage and Sanitation": {
+              "precision": 0.75,
+              "recall": 1.0,
+              "f1-score": 0.8571428571428571,
+              "support": 45.0
+            },
+            "Roads and Potholes": {
+              "precision": 1.0,
+              "recall": 0.3333333333333333,
+              "f1-score": 0.5,
+              "support": 45.0
+            },
+            "Water Supply and Leakage": {
+              "precision": 0.4339622641509434,
+              "recall": 0.5111111111111111,
+              "f1-score": 0.46938775510204084,
+              "support": 45.0
+            },
+            "Streetlights": {
+              "precision": 0.8653846153846154,
+              "recall": 1.0,
+              "f1-score": 0.9278350515463918,
+              "support": 45.0
+            },
+            "Drainage": {
+              "precision": 0.3333333333333333,
+              "recall": 0.3333333333333333,
+              "f1-score": 0.3333333333333333,
+              "support": 45.0
+            },
+            "accuracy": 0.6355555555555555,
+            "macro avg": {
+              "precision": 0.6765360425737785,
+              "recall": 0.6355555555555555,
+              "f1-score": 0.6175397994249247,
+              "support": 225.0
+            },
+            "weighted avg": {
+              "precision": 0.6765360425737784,
+              "recall": 0.6355555555555555,
+              "f1-score": 0.6175397994249245,
+              "support": 225.0
+            }
+          },
+          "classification_report_text": "                          precision    recall  f1-score   support\n\n  Garbage and Sanitation       0.75      1.00      0.86        45\n      Roads and Potholes       1.00      0.33      0.50        45\nWater Supply and Leakage       0.43      0.51      0.47        45\n            Streetlights       0.87      1.00      0.93        45\n                Drainage       0.33      0.33      0.33        45\n\n                accuracy                           0.64       225\n               macro avg       0.68      0.64      0.62       225\n            weighted avg       0.68      0.64      0.62       225\n"
+        },
+        "mr": {
+          "support": 225,
+          "labels": [
+            "Garbage and Sanitation",
+            "Roads and Potholes",
+            "Water Supply and Leakage",
+            "Streetlights",
+            "Drainage"
+          ],
+          "accuracy": 0.813333,
+          "precision_macro": 0.841486,
+          "recall_macro": 0.813333,
+          "macro_f1": 0.815592,
+          "precision_weighted": 0.841486,
+          "recall_weighted": 0.813333,
+          "weighted_f1": 0.815592,
+          "confusion_matrix": [
+            [
+              32,
+              0,
+              13,
+              0,
+              0
+            ],
+            [
+              0,
+              34,
+              5,
+              6,
+              0
+            ],
+            [
+              0,
+              0,
+              30,
+              0,
+              15
+            ],
+            [
+              0,
+              0,
+              0,
+              45,
+              0
+            ],
+            [
+              0,
+              0,
+              3,
+              0,
+              42
+            ]
+          ],
+          "classification_report": {
+            "Garbage and Sanitation": {
+              "precision": 1.0,
+              "recall": 0.7111111111111111,
+              "f1-score": 0.8311688311688312,
+              "support": 45.0
+            },
+            "Roads and Potholes": {
+              "precision": 1.0,
+              "recall": 0.7555555555555555,
+              "f1-score": 0.8607594936708861,
+              "support": 45.0
+            },
+            "Water Supply and Leakage": {
+              "precision": 0.5882352941176471,
+              "recall": 0.6666666666666666,
+              "f1-score": 0.625,
+              "support": 45.0
+            },
+            "Streetlights": {
+              "precision": 0.8823529411764706,
+              "recall": 1.0,
+              "f1-score": 0.9375,
+              "support": 45.0
+            },
+            "Drainage": {
+              "precision": 0.7368421052631579,
+              "recall": 0.9333333333333333,
+              "f1-score": 0.8235294117647058,
+              "support": 45.0
+            },
+            "accuracy": 0.8133333333333334,
+            "macro avg": {
+              "precision": 0.8414860681114551,
+              "recall": 0.8133333333333332,
+              "f1-score": 0.8155915473208847,
+              "support": 225.0
+            },
+            "weighted avg": {
+              "precision": 0.8414860681114552,
+              "recall": 0.8133333333333334,
+              "f1-score": 0.8155915473208847,
+              "support": 225.0
+            }
+          },
+          "classification_report_text": "                          precision    recall  f1-score   support\n\n  Garbage and Sanitation       1.00      0.71      0.83        45\n      Roads and Potholes       1.00      0.76      0.86        45\nWater Supply and Leakage       0.59      0.67      0.62        45\n            Streetlights       0.88      1.00      0.94        45\n                Drainage       0.74      0.93      0.82        45\n\n                accuracy                           0.81       225\n               macro avg       0.84      0.81      0.82       225\n            weighted avg       0.84      0.81      0.82       225\n"
+        }
+      }
+    },
+    "priority": {
+      "algorithm": "LogisticRegression",
+      "selected_hyperparameters": {
+        "alpha": 1.0,
+        "class_weight": null
+      },
+      "validation_trials": [
+        {
+          "task": "priority",
+          "alpha": 4.0,
+          "equivalent_C": 0.25,
+          "class_weight": "none",
+          "val_accuracy": 0.862222,
+          "val_macro_f1": 0.860474,
+          "val_weighted_f1": 0.860474
+        },
+        {
+          "task": "priority",
+          "alpha": 4.0,
+          "equivalent_C": 0.25,
+          "class_weight": "balanced",
+          "val_accuracy": 0.862222,
+          "val_macro_f1": 0.860474,
+          "val_weighted_f1": 0.860474
+        },
+        {
+          "task": "priority",
+          "alpha": 2.0,
+          "equivalent_C": 0.5,
+          "class_weight": "none",
+          "val_accuracy": 0.863704,
+          "val_macro_f1": 0.861989,
+          "val_weighted_f1": 0.861989
+        },
+        {
+          "task": "priority",
+          "alpha": 2.0,
+          "equivalent_C": 0.5,
+          "class_weight": "balanced",
+          "val_accuracy": 0.863704,
+          "val_macro_f1": 0.861989,
+          "val_weighted_f1": 0.861989
+        },
+        {
+          "task": "priority",
+          "alpha": 1.0,
+          "equivalent_C": 1.0,
+          "class_weight": "none",
+          "val_accuracy": 0.86963,
+          "val_macro_f1": 0.868082,
+          "val_weighted_f1": 0.868082
+        },
+        {
+          "task": "priority",
+          "alpha": 1.0,
+          "equivalent_C": 1.0,
+          "class_weight": "balanced",
+          "val_accuracy": 0.86963,
+          "val_macro_f1": 0.868082,
+          "val_weighted_f1": 0.868082
+        },
+        {
+          "task": "priority",
+          "alpha": 0.5,
+          "equivalent_C": 2.0,
+          "class_weight": "none",
+          "val_accuracy": 0.865185,
+          "val_macro_f1": 0.863529,
+          "val_weighted_f1": 0.863529
+        },
+        {
+          "task": "priority",
+          "alpha": 0.5,
+          "equivalent_C": 2.0,
+          "class_weight": "balanced",
+          "val_accuracy": 0.865185,
+          "val_macro_f1": 0.863529,
+          "val_weighted_f1": 0.863529
+        },
+        {
+          "task": "priority",
+          "alpha": 0.2,
+          "equivalent_C": 5.0,
+          "class_weight": "none",
+          "val_accuracy": 0.863704,
+          "val_macro_f1": 0.861969,
+          "val_weighted_f1": 0.861969
+        },
+        {
+          "task": "priority",
+          "alpha": 0.2,
+          "equivalent_C": 5.0,
+          "class_weight": "balanced",
+          "val_accuracy": 0.863704,
+          "val_macro_f1": 0.861969,
+          "val_weighted_f1": 0.861969
+        }
+      ],
+      "validation_best_metrics": {
+        "support": 675,
+        "labels": [
+          "Low",
+          "Medium",
+          "High"
+        ],
+        "accuracy": 0.86963,
+        "precision_macro": 0.869253,
+        "recall_macro": 0.86963,
+        "macro_f1": 0.868082,
+        "precision_weighted": 0.869253,
+        "recall_weighted": 0.86963,
+        "weighted_f1": 0.868082,
+        "confusion_matrix": [
+          [
+            220,
+            0,
+            5
+          ],
+          [
+            24,
+            182,
+            19
+          ],
+          [
+            6,
+            34,
+            185
+          ]
+        ],
+        "classification_report": {
+          "Low": {
+            "precision": 0.88,
+            "recall": 0.9777777777777777,
+            "f1-score": 0.9263157894736842,
+            "support": 225.0
+          },
+          "Medium": {
+            "precision": 0.8425925925925926,
+            "recall": 0.8088888888888889,
+            "f1-score": 0.8253968253968254,
+            "support": 225.0
+          },
+          "High": {
+            "precision": 0.8851674641148325,
+            "recall": 0.8222222222222222,
+            "f1-score": 0.8525345622119815,
+            "support": 225.0
+          },
+          "accuracy": 0.8696296296296296,
+          "macro avg": {
+            "precision": 0.8692533522358082,
+            "recall": 0.8696296296296296,
+            "f1-score": 0.8680823923608303,
+            "support": 675.0
+          },
+          "weighted avg": {
+            "precision": 0.8692533522358084,
+            "recall": 0.8696296296296296,
+            "f1-score": 0.8680823923608304,
+            "support": 675.0
+          }
+        },
+        "classification_report_text": "              precision    recall  f1-score   support\n\n         Low       0.88      0.98      0.93       225\n      Medium       0.84      0.81      0.83       225\n        High       0.89      0.82      0.85       225\n\n    accuracy                           0.87       675\n   macro avg       0.87      0.87      0.87       675\nweighted avg       0.87      0.87      0.87       675\n"
+      },
+      "test_overall": {
+        "support": 675,
+        "labels": [
+          "Low",
+          "Medium",
+          "High"
+        ],
+        "accuracy": 0.76,
+        "precision_macro": 0.772356,
+        "recall_macro": 0.76,
+        "macro_f1": 0.760788,
+        "precision_weighted": 0.772356,
+        "recall_weighted": 0.76,
+        "weighted_f1": 0.760788,
+        "confusion_matrix": [
+          [
+            183,
+            40,
+            2
+          ],
+          [
+            1,
+            138,
+            86
+          ],
+          [
+            9,
+            24,
+            192
+          ]
+        ],
+        "classification_report": {
+          "Low": {
+            "precision": 0.9481865284974094,
+            "recall": 0.8133333333333334,
+            "f1-score": 0.8755980861244019,
+            "support": 225.0
+          },
+          "Medium": {
+            "precision": 0.6831683168316832,
+            "recall": 0.6133333333333333,
+            "f1-score": 0.6463700234192038,
+            "support": 225.0
+          },
+          "High": {
+            "precision": 0.6857142857142857,
+            "recall": 0.8533333333333334,
+            "f1-score": 0.7603960396039604,
+            "support": 225.0
+          },
+          "accuracy": 0.76,
+          "macro avg": {
+            "precision": 0.7723563770144594,
+            "recall": 0.7600000000000001,
+            "f1-score": 0.7607880497158553,
+            "support": 675.0
+          },
+          "weighted avg": {
+            "precision": 0.7723563770144594,
+            "recall": 0.76,
+            "f1-score": 0.7607880497158553,
+            "support": 675.0
+          }
+        },
+        "classification_report_text": "              precision    recall  f1-score   support\n\n         Low       0.95      0.81      0.88       225\n      Medium       0.68      0.61      0.65       225\n        High       0.69      0.85      0.76       225\n\n    accuracy                           0.76       675\n   macro avg       0.77      0.76      0.76       675\nweighted avg       0.77      0.76      0.76       675\n"
+      },
+      "test_per_language": {
+        "en": {
+          "support": 225,
+          "labels": [
+            "Low",
+            "Medium",
+            "High"
+          ],
+          "accuracy": 0.684444,
+          "precision_macro": 0.730543,
+          "recall_macro": 0.684444,
+          "macro_f1": 0.690905,
+          "precision_weighted": 0.730543,
+          "recall_weighted": 0.684444,
+          "weighted_f1": 0.690905,
+          "confusion_matrix": [
+            [
+              48,
+              25,
+              2
+            ],
+            [
+              0,
+              45,
+              30
+            ],
+            [
+              0,
+              14,
+              61
+            ]
+          ],
+          "classification_report": {
+            "Low": {
+              "precision": 1.0,
+              "recall": 0.64,
+              "f1-score": 0.7804878048780488,
+              "support": 75.0
+            },
+            "Medium": {
+              "precision": 0.5357142857142857,
+              "recall": 0.6,
+              "f1-score": 0.5660377358490566,
+              "support": 75.0
+            },
+            "High": {
+              "precision": 0.6559139784946236,
+              "recall": 0.8133333333333334,
+              "f1-score": 0.7261904761904762,
+              "support": 75.0
+            },
+            "accuracy": 0.6844444444444444,
+            "macro avg": {
+              "precision": 0.730542754736303,
+              "recall": 0.6844444444444444,
+              "f1-score": 0.6909053389725273,
+              "support": 225.0
+            },
+            "weighted avg": {
+              "precision": 0.7305427547363031,
+              "recall": 0.6844444444444444,
+              "f1-score": 0.6909053389725273,
+              "support": 225.0
+            }
+          },
+          "classification_report_text": "              precision    recall  f1-score   support\n\n         Low       1.00      0.64      0.78        75\n      Medium       0.54      0.60      0.57        75\n        High       0.66      0.81      0.73        75\n\n    accuracy                           0.68       225\n   macro avg       0.73      0.68      0.69       225\nweighted avg       0.73      0.68      0.69       225\n"
+        },
+        "hi": {
+          "support": 225,
+          "labels": [
+            "Low",
+            "Medium",
+            "High"
+          ],
+          "accuracy": 0.764444,
+          "precision_macro": 0.770839,
+          "recall_macro": 0.764444,
+          "macro_f1": 0.764052,
+          "precision_weighted": 0.770839,
+          "recall_weighted": 0.764444,
+          "weighted_f1": 0.764052,
+          "confusion_matrix": [
+            [
+              60,
+              15,
+              0
+            ],
+            [
+              1,
+              48,
+              26
+            ],
+            [
+              6,
+              5,
+              64
+            ]
+          ],
+          "classification_report": {
+            "Low": {
+              "precision": 0.8955223880597015,
+              "recall": 0.8,
+              "f1-score": 0.8450704225352113,
+              "support": 75.0
+            },
+            "Medium": {
+              "precision": 0.7058823529411765,
+              "recall": 0.64,
+              "f1-score": 0.6713286713286714,
+              "support": 75.0
+            },
+            "High": {
+              "precision": 0.7111111111111111,
+              "recall": 0.8533333333333334,
+              "f1-score": 0.7757575757575758,
+              "support": 75.0
+            },
+            "accuracy": 0.7644444444444445,
+            "macro avg": {
+              "precision": 0.7708386173706631,
+              "recall": 0.7644444444444445,
+              "f1-score": 0.7640522232071528,
+              "support": 225.0
+            },
+            "weighted avg": {
+              "precision": 0.7708386173706631,
+              "recall": 0.7644444444444445,
+              "f1-score": 0.7640522232071527,
+              "support": 225.0
+            }
+          },
+          "classification_report_text": "              precision    recall  f1-score   support\n\n         Low       0.90      0.80      0.85        75\n      Medium       0.71      0.64      0.67        75\n        High       0.71      0.85      0.78        75\n\n    accuracy                           0.76       225\n   macro avg       0.77      0.76      0.76       225\nweighted avg       0.77      0.76      0.76       225\n"
+        },
+        "mr": {
+          "support": 225,
+          "labels": [
+            "Low",
+            "Medium",
+            "High"
+          ],
+          "accuracy": 0.831111,
+          "precision_macro": 0.850753,
+          "recall_macro": 0.831111,
+          "macro_f1": 0.826487,
+          "precision_weighted": 0.850753,
+          "recall_weighted": 0.831111,
+          "weighted_f1": 0.826487,
+          "confusion_matrix": [
+            [
+              75,
+              0,
+              0
+            ],
+            [
+              0,
+              45,
+              30
+            ],
+            [
+              3,
+              5,
+              67
+            ]
+          ],
+          "classification_report": {
+            "Low": {
+              "precision": 0.9615384615384616,
+              "recall": 1.0,
+              "f1-score": 0.9803921568627451,
+              "support": 75.0
+            },
+            "Medium": {
+              "precision": 0.9,
+              "recall": 0.6,
+              "f1-score": 0.72,
+              "support": 75.0
+            },
+            "High": {
+              "precision": 0.6907216494845361,
+              "recall": 0.8933333333333333,
+              "f1-score": 0.7790697674418605,
+              "support": 75.0
+            },
+            "accuracy": 0.8311111111111111,
+            "macro avg": {
+              "precision": 0.8507533703409992,
+              "recall": 0.831111111111111,
+              "f1-score": 0.8264873081015351,
+              "support": 225.0
+            },
+            "weighted avg": {
+              "precision": 0.8507533703409992,
+              "recall": 0.8311111111111111,
+              "f1-score": 0.8264873081015351,
+              "support": 225.0
+            }
+          },
+          "classification_report_text": "              precision    recall  f1-score   support\n\n         Low       0.96      1.00      0.98        75\n      Medium       0.90      0.60      0.72        75\n        High       0.69      0.89      0.78        75\n\n    accuracy                           0.83       225\n   macro avg       0.85      0.83      0.83       225\nweighted avg       0.85      0.83      0.83       225\n"
+        }
+      }
+    }
+  }
+}

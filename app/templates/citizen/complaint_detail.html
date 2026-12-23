@@ -1,0 +1,301 @@
+{% extends "base.html" %}
+
+{% block title %}
+  {% if complaint %}{{ complaint.complaint_code }} – Complaint Details{% else %}Complaint Not Found{% endif %} – CivicPulse
+{% endblock %}
+
+{% block head_extra %}
+{% if complaint %}
+  <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+        crossorigin="">
+{% endif %}
+{% endblock %}
+
+{% block content %}
+{% set status_styles = {
+  'Submitted': 'text-bg-secondary',
+  'Under Review': 'text-bg-info text-dark',
+  'In Progress': 'text-bg-warning text-dark',
+  'Resolved': 'text-bg-success',
+  'Rejected': 'text-bg-danger'
+} %}
+
+{% set priority_styles = {
+  'High': 'bg-danger-subtle text-danger border border-danger-subtle',
+  'Medium': 'bg-warning-subtle text-warning-emphasis border border-warning-subtle',
+  'Low': 'bg-info-subtle text-info-emphasis border border-info-subtle'
+} %}
+
+{% set language_labels = {
+  'en': 'English',
+  'hi': 'हिंदी (Hindi)',
+  'mr': 'मराठी (Marathi)'
+} %}
+
+<section class="py-4 py-md-5">
+  <div class="container">
+    {% if not complaint %}
+      <!-- Clean 404 / Not Found State -->
+      <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+          <div class="cp-card p-4 p-md-5 text-center">
+            <div class="cp-empty-icon mb-3 bg-danger-subtle text-danger">
+              <i class="bi bi-exclamation-triangle"></i>
+            </div>
+            <h1 class="h4 fw-bold mb-2">Complaint Not Found</h1>
+            <p class="text-muted mb-4">
+              We could not find a complaint matching ID <code>{{ requested_id }}</code>.
+              It may be invalid or no longer available.
+            </p>
+            <a href="{{ url_for('citizen.dashboard') }}" class="btn btn-cp-primary px-4">
+              <i class="bi bi-arrow-left me-2"></i>Back to Dashboard
+            </a>
+          </div>
+        </div>
+      </div>
+    {% else %}
+      <!-- Phase 2 Demo Preview Banner -->
+      {% if is_demo_preview or complaint.is_demo %}
+        <div class="alert alert-warning border-warning-subtle small shadow-sm mb-4" role="alert">
+          <span class="badge text-bg-warning text-dark me-2">DEMO PREVIEW</span>
+          Displaying sample demonstration record <strong>{{ complaint.complaint_code }}</strong>.
+          This data is for Phase 2 UI testing only and is not stored in MongoDB yet.
+        </div>
+      {% endif %}
+
+      <!-- Breadcrumb & Header -->
+      <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
+        <div>
+          <nav aria-label="breadcrumb">
+            <ol class="breadcrumb small mb-1">
+              <li class="breadcrumb-item">
+                <a href="{{ url_for('citizen.dashboard') }}" class="text-decoration-none">Citizen Dashboard</a>
+              </li>
+              <li class="breadcrumb-item active" aria-current="page">{{ complaint.complaint_code }}</li>
+            </ol>
+          </nav>
+
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <h1 class="h3 fw-bold mb-0">{{ complaint.complaint_code }}</h1>
+            {% if complaint.is_demo %}
+              <span class="badge bg-light text-secondary border">DEMO</span>
+            {% endif %}
+            <span class="badge {{ status_styles.get(complaint.status, 'text-bg-secondary') }}">
+              {{ complaint.status }}
+            </span>
+            <span class="badge {{ priority_styles.get(complaint.priority, 'bg-light text-dark border') }}">
+              Priority: {{ complaint.priority }}
+            </span>
+          </div>
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center gap-2 align-self-start align-self-md-center">
+          {% set latest_remark = complaint.status_history[-1].remarks if complaint.status_history else 'No additional status remarks recorded yet.' %}
+          {% set tts_ns = namespace(text='') %}
+          {% if complaint.language == 'hi' %}
+            {% set tts_ns.text = "शिकायत " ~ complaint.complaint_code ~ ", श्रेणी: " ~ complaint.category ~ ", स्थान: " ~ complaint.locality ~ ", " ~ complaint.city ~ " की वर्तमान स्थिति " ~ complaint.status ~ " है और प्राथमिकता " ~ complaint.priority ~ " है।" ~ (" नवीनतम टिप्पणी: " ~ complaint.status_history[-1].remarks if complaint.status_history and complaint.status_history[-1].remarks else "") %}
+          {% elif complaint.language == 'mr' %}
+            {% set tts_ns.text = "तक्रार " ~ complaint.complaint_code ~ ", प्रकार: " ~ complaint.category ~ ", ठिकाण: " ~ complaint.locality ~ ", " ~ complaint.city ~ " ची सद्यस्थिती " ~ complaint.status ~ " आहे आणि प्राधान्य " ~ complaint.priority ~ " आहे." ~ (" अद्ययावत नोंद: " ~ complaint.status_history[-1].remarks if complaint.status_history and complaint.status_history[-1].remarks else "") %}
+          {% else %}
+            {% set tts_ns.text = "Complaint " ~ complaint.complaint_code ~ (" (DEMO sample)" if complaint.is_demo else "") ~ ", Category: " ~ complaint.category ~ ", Location: " ~ complaint.locality ~ ", " ~ complaint.city ~ ". Current status is " ~ complaint.status ~ " with " ~ complaint.priority ~ " priority. " ~ latest_remark %}
+          {% endif %}
+          <button type="button"
+                  id="detailReadAloudBtn"
+                  class="btn btn-outline-primary btn-sm px-3"
+                  data-tts-lang="{{ complaint.language | default('en') }}"
+                  data-tts-summary="{{ tts_ns.text }}">
+            <i class="bi bi-volume-up me-1"></i>Read Status Aloud
+          </button>
+          <button type="button" id="detailStopSpeakBtn" class="btn btn-outline-secondary btn-sm">
+            Stop
+          </button>
+          <a href="{{ url_for('citizen.dashboard') }}" class="btn btn-outline-secondary btn-sm px-3">
+            <i class="bi bi-arrow-left me-1"></i>Back to Dashboard
+          </a>
+        </div>
+      </div>
+      <div id="detailSpeechStatus" class="small text-muted mb-3"></div>
+
+      <div class="row g-4">
+        <!-- Left Column: Complaint Details & Status Timeline -->
+        <div class="col-lg-7 d-flex flex-column gap-4">
+          <!-- Complaint Details Card -->
+          <div class="cp-card p-4">
+            <h2 class="h5 fw-bold mb-3">
+              <i class="bi bi-file-text text-primary me-2"></i>Complaint Details
+            </h2>
+
+            <div class="row g-3 mb-4 small">
+              <div class="col-sm-6">
+                <div class="text-muted text-uppercase fw-semibold">Category</div>
+                <div class="fw-semibold fs-6">{{ complaint.category }}</div>
+              </div>
+              <div class="col-sm-6">
+                <div class="text-muted text-uppercase fw-semibold">Submission Date</div>
+                <div class="fw-semibold fs-6">{{ complaint.submitted_date }}</div>
+              </div>
+              <div class="col-sm-6">
+                <div class="text-muted text-uppercase fw-semibold">City &amp; Locality</div>
+                <div class="fw-semibold">{{ complaint.city }} &middot; {{ complaint.locality }}</div>
+                {% if complaint.address_note %}
+                  <div class="text-muted">{{ complaint.address_note }}</div>
+                {% endif %}
+              </div>
+              <div class="col-sm-6">
+                <div class="text-muted text-uppercase fw-semibold">Language &amp; Priority</div>
+                <div class="fw-semibold">
+                  {{ language_labels.get(complaint.language, complaint.language | upper) }}
+                  &middot; {{ complaint.priority }}
+                </div>
+                {% if complaint.input_mode %}
+                  <div class="text-muted">
+                    Input Mode: {{ 'Voice Dictation' if complaint.input_mode == 'voice' else 'Text Input' }}
+                  </div>
+                {% endif %}
+              </div>
+            </div>
+
+            <div class="border-top pt-3">
+              <div class="small text-muted text-uppercase fw-semibold mb-2">Description</div>
+              <p class="mb-0 lh-base">{{ complaint.description }}</p>
+            </div>
+            {% if not complaint.is_demo and (complaint.predicted_category or complaint.predicted_priority) %}
+              <div class="border-top pt-3 mt-3">
+                <div class="small text-muted text-uppercase fw-semibold mb-1">
+                  Automated Triage Suggestion (Advisory Only)
+                </div>
+                <div class="small text-muted">
+                  Suggested Category: <strong>{{ complaint.predicted_category or 'Unavailable' }}</strong>
+                  &middot; Suggested Priority: <strong>{{ complaint.predicted_priority or 'Unavailable' }}</strong>.
+                  <span class="d-block mt-1">
+                    Your selected category and official municipal priority remain independent and are reviewed by staff. Baseline models are trained on synthetic data.
+                  </span>
+                </div>
+              </div>
+            {% endif %}
+          </div>
+
+          <!-- Visual Status Timeline Card -->
+          <div class="cp-card p-4">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+              <h2 class="h5 fw-bold mb-0">
+                <i class="bi bi-clock-history text-primary me-2"></i>Status Timeline
+              </h2>
+              <span class="small text-muted">Current: <strong>{{ complaint.status }}</strong></span>
+            </div>
+
+            <!-- Stage Progress Strip -->
+            {% set stages = ['Submitted', 'Under Review', 'In Progress', 'Resolved'] %}
+            {% if complaint.status == 'Rejected' %}
+              <div class="alert alert-danger py-2 px-3 small mb-4">
+                <i class="bi bi-x-circle me-1"></i>This complaint was marked as <strong>Rejected</strong>. See remarks below.
+              </div>
+            {% else %}
+              {% set current_idx = stages.index(complaint.status) if complaint.status in stages else 0 %}
+              <div class="d-flex flex-wrap gap-2 mb-4">
+                {% for stage in stages %}
+                  {% set reached = loop.index0 <= current_idx %}
+                  <span class="badge rounded-pill px-3 py-2 {{ 'text-bg-success' if reached else 'bg-light text-muted border' }}">
+                    {% if reached %}<i class="bi bi-check2 me-1"></i>{% endif %}{{ stage }}
+                  </span>
+                {% endfor %}
+              </div>
+            {% endif %}
+
+            <!-- Chronological History Entries -->
+            {% set history = complaint.status_history | default([]) %}
+            {% if history %}
+              <ul class="cp-timeline list-unstyled mb-0">
+                {% for entry in history %}
+                  <li class="cp-timeline-item">
+                    <span class="cp-timeline-dot {{ 'bg-success' if entry.status == 'Resolved' else 'bg-primary' }}"></span>
+                    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-1 mb-1">
+                      <span class="badge {{ status_styles.get(entry.status, 'text-bg-secondary') }} align-self-start">
+                        {{ entry.status }}
+                      </span>
+                      <small class="text-muted">{{ entry.timestamp }}</small>
+                    </div>
+                    <p class="small text-muted mb-0">{{ entry.remarks }}</p>
+                  </li>
+                {% endfor %}
+              </ul>
+            {% else %}
+              <p class="small text-muted mb-0">No status history entries recorded yet.</p>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Right Column: Leaflet Map & Optional Uploaded Image -->
+        <div class="col-lg-5 d-flex flex-column gap-4">
+          <!-- Complaint Location Card -->
+          <div class="cp-card p-4">
+            <h2 class="h5 fw-bold mb-2">
+              <i class="bi bi-geo-alt-fill text-danger me-1"></i>Reported Location
+            </h2>
+            <p class="small text-muted mb-2" id="detailMapStatus">
+              {{ complaint.city }}, {{ complaint.locality }}
+              {% if complaint.latitude is not none and complaint.longitude is not none %}
+                ({{ complaint.latitude }}, {{ complaint.longitude }})
+              {% else %}
+                (Coordinates not provided)
+              {% endif %}
+            </p>
+            {% if complaint.location_source or complaint.location_captured_at %}
+              <p class="small text-muted mb-3">
+                {% if complaint.location_source %}
+                  Source: <span class="text-uppercase fw-semibold">{{ complaint.location_source | replace('_', ' ') }}</span>
+                {% endif %}
+                {% if complaint.location_captured_at %}
+                  &middot; Captured: {{ complaint.location_captured_at }}
+                {% endif %}
+              </p>
+            {% endif %}
+
+            <div id="detailMap"
+                 class="cp-detail-map mb-2"
+                 style="height: 280px; min-height: 240px; width: 100%;"
+                 data-lat="{{ complaint.latitude if complaint.latitude is not none else '' }}"
+                 data-lon="{{ complaint.longitude if complaint.longitude is not none else '' }}"
+                 data-label="{{ complaint.complaint_code }} – {{ complaint.locality }}, {{ complaint.city }}"
+                 aria-label="Complaint location map"></div>
+          </div>
+
+          <!-- Uploaded Image Card -->
+          <div class="cp-card p-4">
+            <h2 class="h5 fw-bold mb-3">
+              <i class="bi bi-image text-primary me-2"></i>Uploaded Photo
+            </h2>
+
+            {% if complaint.image_url %}
+              <div class="cp-detail-image-box">
+                <img src="{{ url_for('static', filename=complaint.image_url) }}"
+                     alt="Photo for {{ complaint.complaint_code }}"
+                     class="img-fluid rounded border w-100">
+              </div>
+              <p class="small text-muted mt-2 mb-0">
+                Attached complaint photo{% if complaint.is_demo %} (DEMO placeholder graphic){% endif %}.
+              </p>
+            {% else %}
+              <div class="text-center py-4 px-2 bg-light rounded border">
+                <i class="bi bi-card-image text-muted fs-2 d-block mb-2"></i>
+                <p class="small text-muted mb-0">No photo was attached to this complaint.</p>
+              </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+{% if complaint %}
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+          crossorigin=""></script>
+  <script src="{{ url_for('static', filename='js/complaint_detail_map.js') }}"></script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,481 @@
+{% extends "base.html" %}
+
+{% block title %}
+  {% if complaint %}Manage {{ complaint.complaint_code }}{% else %}Complaint Not Found{% endif %} – CivicPulse Admin
+{% endblock %}
+
+{% block head_extra %}
+{% if complaint %}
+  <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+        crossorigin="">
+{% endif %}
+{% endblock %}
+
+{% block content %}
+{% set status_styles = {
+  'Submitted': 'text-bg-secondary',
+  'Under Review': 'text-bg-info text-dark',
+  'In Progress': 'text-bg-warning text-dark',
+  'Resolved': 'text-bg-success',
+  'Rejected': 'text-bg-danger'
+} %}
+
+{% set priority_styles = {
+  'High': 'bg-danger-subtle text-danger border border-danger-subtle',
+  'Medium': 'bg-warning-subtle text-warning-emphasis border border-warning-subtle',
+  'Low': 'bg-info-subtle text-info-emphasis border border-info-subtle'
+} %}
+
+{% set staff_options = staff_options | default([
+  'Unassigned',
+  'Ward Inspector A (DEMO)',
+  'Junior Engineer B (DEMO)',
+  'Field Supervisor C (DEMO)',
+  'Electrical Team Lead (DEMO)',
+  'Sanitation Officer (DEMO)'
+]) %}
+{% set departments = departments | default([
+  'Unassigned',
+  'Solid Waste & Sanitation',
+  'Roads & Traffic Engineering',
+  'Water Supply & Sewerage',
+  'Streetlight & Electrical',
+  'Stormwater Drainage',
+  'Ward General Administration'
+]) %}
+{% set statuses = statuses | default(['Submitted', 'Under Review', 'In Progress', 'Resolved', 'Rejected']) %}
+
+<section class="py-4 py-md-5">
+  <div class="container">
+    {% set active_admin_tab = 'complaints' %}
+    {% include "admin/_admin_nav.html" %}
+
+    {% if not complaint %}
+      <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+          <div class="cp-card p-4 p-md-5 text-center">
+            <div class="cp-empty-icon mb-3 bg-danger-subtle text-danger">
+              <i class="bi bi-exclamation-triangle"></i>
+            </div>
+            <h1 class="h4 fw-bold mb-2">Complaint Not Found</h1>
+            <p class="text-muted mb-4">
+              No complaint matched ID <code>{{ requested_id }}</code>.
+            </p>
+            <a href="{{ url_for('admin.complaints') }}" class="btn btn-cp-primary px-4">
+              <i class="bi bi-arrow-left me-2"></i>Back to Complaints
+            </a>
+          </div>
+        </div>
+      </div>
+    {% else %}
+      <!-- GeoJSON coordinates are [longitude, latitude] -->
+      {% set coords = complaint.location.coordinates if complaint.location and complaint.location.coordinates else [] %}
+      {% set has_coords = (coords | length == 2) %}
+      {% set lon_val = coords[0] if has_coords else none %}
+      {% set lat_val = coords[1] if has_coords else none %}
+      {% set ns_coord = namespace(valid=false) %}
+      {% if has_coords and lon_val is number and lat_val is number %}
+        {% if -90 <= lat_val <= 90 and -180 <= lon_val <= 180 %}
+          {% set ns_coord.valid = true %}
+        {% endif %}
+      {% endif %}
+
+      <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
+        <div>
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <h1 class="h3 fw-bold mb-0">{{ complaint.complaint_code }}</h1>
+            {% if complaint.is_demo %}<span class="badge bg-light text-secondary border">DEMO</span>{% endif %}
+            <span class="badge {{ status_styles.get(complaint.status, 'text-bg-secondary') }}">
+              {{ complaint.status }}
+            </span>
+            <span class="badge {{ priority_styles.get(complaint.priority, 'bg-light text-dark border') }}">
+              Priority: {{ complaint.priority }}
+            </span>
+            {% if complaint.is_overdue %}
+              <span class="badge text-bg-danger">Overdue SLA</span>
+            {% endif %}
+            {% if complaint.is_escalated %}
+              <span class="badge text-bg-warning text-dark">Escalated</span>
+            {% endif %}
+          </div>
+          <small class="text-muted">
+            Submitted {{ complaint.submitted_date }} &middot; {{ complaint.city }}, {{ complaint.locality }}
+          </small>
+        </div>
+        <a href="{{ url_for('admin.complaints') }}" class="btn btn-outline-secondary btn-sm px-3 align-self-start">
+          <i class="bi bi-arrow-left me-1"></i>Back to Complaints
+        </a>
+      </div>
+
+      <div class="row g-4">
+        <!-- Left Column: Details, Status & Department Management, Escalation, Histories -->
+        <div class="col-lg-7 d-flex flex-column gap-4">
+          <div class="cp-card p-4">
+            <h2 class="h5 fw-bold mb-3">
+              <i class="bi bi-file-earmark-text text-primary me-2"></i>Complaint Summary
+            </h2>
+            <div class="row g-3 small mb-3">
+              <div class="col-sm-6">
+                <div class="text-muted text-uppercase fw-semibold">Final Admin-Approved Category</div>
+                <div class="fw-semibold fs-6">{{ complaint.category }}</div>
+                <div class="text-muted">
+                  Citizen Selected: {{ complaint.citizen_category | default(complaint.category) }}
+                </div>
+              </div>
+              <div class="col-sm-6">
+                <div class="text-muted text-uppercase fw-semibold">Department &amp; Staff</div>
+                <div class="fw-semibold">{{ complaint.assigned_department | default('Unassigned') }}</div>
+                <div class="text-muted">{{ complaint.assigned_staff | default('Unassigned') }}</div>
+              </div>
+              <div class="col-sm-6">
+                <div class="text-muted text-uppercase fw-semibold">City &amp; Locality</div>
+                <div class="fw-semibold">{{ complaint.city }} &middot; {{ complaint.locality }}</div>
+                {% if complaint.address_note %}
+                  <div class="text-muted">{{ complaint.address_note }}</div>
+                {% endif %}
+              </div>
+              <div class="col-sm-6">
+                <div class="text-muted text-uppercase fw-semibold">Language &amp; Approved Priority</div>
+                <div class="fw-semibold">{{ complaint.language | upper }} &middot; {{ complaint.priority }}</div>
+                {% if complaint.input_mode %}
+                  <div class="text-muted">
+                    Submitted via: {{ 'Voice Dictation' if complaint.input_mode == 'voice' else 'Text Input' }}
+                  </div>
+                {% endif %}
+              </div>
+            </div>
+
+            {% if not complaint.is_demo %}
+              <div class="alert alert-light border small mb-3">
+                <div class="fw-semibold text-dark mb-1">
+                  <i class="bi bi-cpu text-primary me-1"></i>Baseline ML Suggestions (Advisory Only — Trained on Synthetic Data)
+                </div>
+                <div>
+                  Predicted Category: <strong>{{ complaint.predicted_category or 'Not generated (unavailable / pre-ML record)' }}</strong>
+                  &middot; Predicted Priority: <strong>{{ complaint.predicted_priority or 'Not generated (unavailable / pre-ML record)' }}</strong>
+                </div>
+                <div class="text-muted mt-1">
+                  Suggestions never automatically overwrite citizen selection or official priority. Use the review controls below to approve or adjust final values.
+                </div>
+              </div>
+            {% endif %}
+
+            <div class="border-top pt-3">
+              <div class="small text-muted text-uppercase fw-semibold mb-1">Citizen Description</div>
+              <p class="mb-0 lh-base">{{ complaint.description }}</p>
+            </div>
+          </div>
+
+          <!-- Status, Department & Staff Assignment Form (Preview-Only in Phase 2) -->
+          <div class="cp-card p-4">
+            <h2 class="h5 fw-bold mb-1">
+              <i class="bi bi-sliders text-primary me-2"></i>Status, Department &amp; Staff Assignment
+            </h2>
+            <p class="small text-muted mb-3">
+              Update status, assign municipal department and role/team label, or escalate overdue complaints.
+              {% if is_demo_preview %}(Preview only — actual assignments &amp; escalation connect to MongoDB in Phase 3/6.){% endif %}
+            </p>
+
+            <form method="POST"
+                  action="{{ url_for('admin.complaint_detail', complaint_id=complaint.id) }}"
+                  class="needs-validation"
+                  novalidate
+                  data-loading-form>
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token is defined else '' }}">
+              <div class="row g-3 mb-3">
+                <div class="col-md-4">
+                  <label for="adminStatusSelect" class="form-label fw-semibold small">Complaint Status</label>
+                  <select class="form-select" id="adminStatusSelect" name="status" required>
+                    {% for st in statuses %}
+                      <option value="{{ st }}" {% if complaint.status == st %}selected{% endif %}>{{ st }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+
+                <div class="col-md-4">
+                  <label for="adminDeptSelect" class="form-label fw-semibold small">Department</label>
+                  <select class="form-select" id="adminDeptSelect" name="assigned_department" required>
+                    {% for dept in departments %}
+                      <option value="{{ dept }}" {% if (complaint.assigned_department | default('Unassigned')) == dept %}selected{% endif %}>
+                        {{ dept }}
+                      </option>
+                    {% endfor %}
+                  </select>
+                </div>
+
+                <div class="col-md-4">
+                  <label for="adminStaffSelect" class="form-label fw-semibold small">Assigned Staff</label>
+                  <select class="form-select" id="adminStaffSelect" name="assigned_staff" required>
+                    {% for staff in staff_options %}
+                      <option value="{{ staff }}" {% if (complaint.assigned_staff | default('Unassigned')) == staff %}selected{% endif %}>
+                        {{ staff }}
+                      </option>
+                    {% endfor %}
+                  </select>
+                </div>
+
+                {% if not is_demo_preview %}
+                  {% set cat_opts = allowed_categories | default([
+                    'Garbage and Sanitation',
+                    'Roads and Potholes',
+                    'Water Supply and Leakage',
+                    'Streetlights',
+                    'Drainage',
+                    'Other / Unsure'
+                  ]) %}
+                  {% set pri_opts = allowed_priorities | default(['Pending', 'Low', 'Medium', 'High']) %}
+                  <div class="col-md-6">
+                    <label for="adminFinalCategorySelect" class="form-label fw-semibold small">Final Approved Category</label>
+                    <select class="form-select" id="adminFinalCategorySelect" name="final_category">
+                      {% for cat in cat_opts %}
+                        <option value="{{ cat }}" {% if complaint.category == cat %}selected{% endif %}>{{ cat }}</option>
+                      {% endfor %}
+                    </select>
+                  </div>
+                  <div class="col-md-6">
+                    <label for="adminFinalPrioritySelect" class="form-label fw-semibold small">Final Approved Priority</label>
+                    <select class="form-select" id="adminFinalPrioritySelect" name="final_priority">
+                      {% for pri in pri_opts %}
+                        <option value="{{ pri }}" {% if complaint.priority == pri %}selected{% endif %}>{{ pri }}</option>
+                      {% endfor %}
+                    </select>
+                  </div>
+                {% endif %}
+              </div>
+
+              <div class="mb-3">
+                <label for="adminRemarks" class="form-label fw-semibold small">Staff Remarks / Action Note</label>
+                <textarea class="form-control"
+                          id="adminRemarks"
+                          name="remarks"
+                          rows="2"
+                          maxlength="500"
+                          placeholder="Enter inspection, assignment, or resolution remarks..."></textarea>
+              </div>
+
+              <div class="d-flex flex-wrap gap-2">
+                <button type="submit" name="action_type" value="update" class="btn btn-cp-accent px-4" data-loading-text="Updating...">
+                  <i class="bi bi-check2-circle me-1"></i>Update Complaint{% if is_demo_preview %} (Preview){% endif %}
+                </button>
+                <button type="submit" name="action_type" value="escalate" class="btn btn-outline-danger px-3">
+                  <i class="bi bi-exclamation-octagon me-1"></i>Escalate to Senior Officer{% if is_demo_preview %} (Preview){% endif %}
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Assignment History Card -->
+          <div class="cp-card p-4">
+            <h2 class="h5 fw-bold mb-3">
+              <i class="bi bi-person-lines-fill text-primary me-2"></i>Assignment History
+              {% if complaint.is_demo %}<span class="badge bg-light text-secondary border ms-1">DEMO</span>{% endif %}
+            </h2>
+            {% set assign_hist = complaint.assignment_history | default([]) %}
+            {% if assign_hist %}
+              <ul class="list-group list-group-flush small">
+                {% for entry in assign_hist %}
+                  <li class="list-group-item px-0">
+                    <div class="d-flex justify-content-between gap-2">
+                      <strong>{{ entry.department }} &rarr; {{ entry.staff }}</strong>
+                      <span class="text-muted">{{ entry.timestamp }}</span>
+                    </div>
+                    <div class="text-muted">{{ entry.note }}</div>
+                  </li>
+                {% endfor %}
+              </ul>
+            {% else %}
+              <p class="small text-muted mb-0">No department/staff assignments recorded yet.</p>
+            {% endif %}
+          </div>
+
+          {% if not is_demo_preview %}
+            <!-- Possible Duplicate Suggestions Card -->
+            <div class="cp-card p-4">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h5 fw-bold mb-0">
+                  <i class="bi bi-layers text-primary me-2"></i>Possible Duplicate Suggestions
+                </h2>
+                <a href="{{ url_for('admin.duplicates') }}" class="btn btn-outline-secondary btn-sm">Review Queue</a>
+              </div>
+              {% set dup_list = duplicate_suggestions | default([]) %}
+              {% if dup_list %}
+                <div class="d-flex flex-column gap-3 small">
+                  {% for dup in dup_list %}
+                    <div class="border rounded-3 p-3 bg-light-subtle">
+                      <div class="d-flex flex-wrap justify-content-between gap-2 mb-1">
+                        <strong>
+                          <a href="{{ url_for('admin.complaint_detail', complaint_id=dup.other_complaint.id) }}" class="text-decoration-none">
+                            {{ dup.other_complaint.complaint_code }}
+                          </a>
+                          ({{ dup.other_complaint.city }}, {{ dup.other_complaint.locality }})
+                        </strong>
+                        <span class="badge bg-light text-dark border">{{ dup.review_status }}</span>
+                      </div>
+                      <div class="text-muted mb-2">
+                        Similarity: <strong>{{ (dup.text_similarity * 100) | round(0) | int }}%</strong>
+                        &middot; Distance: <strong>{{ dup.distance_meters }} m</strong>
+                        &middot; Time Diff: <strong>{{ dup.time_diff_hours }}h</strong>
+                      </div>
+                      <p class="mb-2">{{ dup.other_complaint.description }}</p>
+                      <form method="POST" action="{{ url_for('admin.duplicates') }}" class="d-flex flex-wrap gap-2">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token is defined else '' }}">
+                        <input type="hidden" name="pair_id" value="{{ dup.pair_id }}">
+                        <button type="submit" name="decision" value="Confirmed Duplicate" class="btn btn-outline-danger btn-sm">
+                          Confirm Duplicate
+                        </button>
+                        <button type="submit" name="decision" value="Not Duplicate" class="btn btn-outline-success btn-sm">
+                          Not Duplicate
+                        </button>
+                      </form>
+                    </div>
+                  {% endfor %}
+                </div>
+              {% else %}
+                <p class="small text-muted mb-0">
+                  No possible duplicate suggestions matched this complaint within 500 m and 72 hours in {{ complaint.city }}.
+                </p>
+              {% endif %}
+            </div>
+          {% endif %}
+
+          <!-- Status History Timeline -->
+          <div class="cp-card p-4">
+            <h2 class="h5 fw-bold mb-3">
+              <i class="bi bi-clock-history text-primary me-2"></i>Status History
+            </h2>
+            {% set history = complaint.status_history | default([]) %}
+            {% if history %}
+              <ul class="cp-timeline list-unstyled mb-0">
+                {% for entry in history %}
+                  <li class="cp-timeline-item">
+                    <span class="cp-timeline-dot {{ 'bg-success' if entry.status == 'Resolved' else 'bg-primary' }}"></span>
+                    <div class="d-flex flex-column flex-sm-row justify-content-between gap-1 mb-1">
+                      <span class="badge {{ status_styles.get(entry.status, 'text-bg-secondary') }} align-self-start">
+                        {{ entry.status }}
+                      </span>
+                      <small class="text-muted">{{ entry.timestamp }}</small>
+                    </div>
+                    <p class="small text-muted mb-0">{{ entry.remarks }}</p>
+                  </li>
+                {% endfor %}
+              </ul>
+            {% else %}
+              <p class="small text-muted mb-0">No status history recorded.</p>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Right Column: Persistent Reported Problem Location + Photo -->
+        <div class="col-lg-5 d-flex flex-column gap-4">
+          <div class="cp-card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <h2 class="h5 fw-bold mb-0">
+                <i class="bi bi-geo-alt-fill text-danger me-1"></i>Reported Problem Site
+              </h2>
+              {% if ns_coord.valid %}
+                <a href="https://www.openstreetmap.org/?mlat={{ lat_val }}&amp;mlon={{ lon_val }}#map=17/{{ lat_val }}/{{ lon_val }}"
+                   target="_blank"
+                   rel="noopener"
+                   class="btn btn-outline-primary btn-sm">
+                  <i class="bi bi-box-arrow-up-right me-1"></i>Open in OSM
+                </a>
+              {% endif %}
+            </div>
+
+            <p class="small text-muted mb-2" id="detailMapStatus">
+              {{ complaint.city }}, {{ complaint.locality }}
+              {% if ns_coord.valid %}
+                &middot; Lat {{ lat_val }}, Lon {{ lon_val }}
+              {% else %}
+                &middot; Coordinates not provided or invalid
+              {% endif %}
+            </p>
+
+            <div id="detailMap"
+                 class="cp-detail-map mb-3"
+                 style="height: 280px; min-height: 240px; width: 100%;"
+                 data-lat="{{ lat_val if ns_coord.valid else '' }}"
+                 data-lon="{{ lon_val if ns_coord.valid else '' }}"
+                 data-label="{{ complaint.complaint_code }} – {{ complaint.locality }}, {{ complaint.city }}"
+                 aria-label="Reported problem site map"></div>
+
+            <!-- BMC Officer Google Maps Directions Button -->
+            <div class="d-grid gap-2 mb-3">
+              {% if ns_coord.valid %}
+                <a href="https://www.google.com/maps/dir/?api=1&amp;destination={{ lat_val }},{{ lon_val }}&amp;travelmode=driving"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   id="navigateComplaintBtn"
+                   class="btn btn-cp-primary"
+                   data-dest-lat="{{ lat_val }}"
+                   data-dest-lon="{{ lon_val }}">
+                  <i class="bi bi-sign-turn-right-fill me-2"></i>Navigate to Complaint
+                </a>
+                <div id="navStatusMessage" class="small text-muted">
+                  Opens Google Maps Directions in a new tab (driving mode; shows route, distance &amp; traffic where available).
+                </div>
+              {% else %}
+                <button type="button"
+                        id="navigateComplaintBtn"
+                        class="btn btn-secondary"
+                        disabled
+                        aria-disabled="true">
+                  <i class="bi bi-sign-turn-right me-2"></i>Navigate to Complaint
+                </button>
+                <div id="navStatusMessage" class="alert alert-warning py-2 px-3 small mb-0">
+                  Navigation unavailable: complaint coordinates are missing or invalid.
+                </div>
+              {% endif %}
+            </div>
+
+            <!-- Show capture metadata only when actually available -->
+            {% if complaint.location_source or complaint.location_captured_at %}
+              <div class="small text-muted border-top pt-2 mb-2">
+                {% if complaint.location_source %}
+                  <div><strong>Capture Method:</strong> {{ complaint.location_source }}</div>
+                {% endif %}
+                {% if complaint.location_captured_at %}
+                  <div><strong>Captured At:</strong> {{ complaint.location_captured_at }}</div>
+                {% endif %}
+              </div>
+            {% endif %}
+
+            <div class="alert alert-light border small mb-0">
+              <i class="bi bi-shield-check text-success me-1"></i>
+              <strong>Privacy Note:</strong> This saved location marks the reported civic problem site captured at submission, not the citizen's live location.
+            </div>
+          </div>
+
+          <div class="cp-card p-4">
+            <h2 class="h5 fw-bold mb-3">
+              <i class="bi bi-image text-primary me-2"></i>Citizen Photo Evidence
+            </h2>
+            {% if complaint.image_url %}
+              <img src="{{ url_for('static', filename=complaint.image_url) }}"
+                   alt="Photo for {{ complaint.complaint_code }}"
+                   class="img-fluid rounded border w-100">
+            {% else %}
+              <div class="text-center py-4 bg-light rounded border">
+                <i class="bi bi-card-image text-muted fs-2 d-block mb-2"></i>
+                <p class="small text-muted mb-0">No photo was attached to this complaint.</p>
+              </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+{% if complaint %}
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+          crossorigin=""></script>
+  <script src="{{ url_for('static', filename='js/complaint_detail_map.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/admin_navigation.js') }}"></script>
+{% endif %}
+{% endblock %}

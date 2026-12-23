@@ -1,0 +1,402 @@
+/* ==========================================================================
+   CivicPulse - Design System & Custom Styles
+   Built on top of Bootstrap 5.3 for responsive civic web UI
+   ========================================================================== */
+
+:root {
+  --cp-primary: #0f2942;       /* Deep Civic Navy */
+  --cp-primary-dark: #091b2d;
+  --cp-accent: #0d9488;        /* Civic Teal */
+  --cp-accent-hover: #0f766e;
+  --cp-bg: #f8fafc;            /* Clean Light Canvas */
+  --cp-surface: #ffffff;
+  --cp-border: #e2e8f0;
+  --cp-text: #1e293b;
+  --cp-muted: #64748b;
+  --cp-radius: 0.75rem;
+  --cp-shadow-sm: 0 2px 8px rgba(15, 41, 66, 0.06);
+  --cp-shadow-md: 0 10px 25px rgba(15, 41, 66, 0.08);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background-color: var(--cp-bg);
+  color: var(--cp-text);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+main {
+  flex: 1 0 auto;
+}
+
+/* Navbar */
+.cp-navbar {
+  background-color: var(--cp-primary);
+  box-shadow: 0 2px 12px rgba(9, 27, 45, 0.14);
+}
+
+.cp-brand {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #ffffff !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.cp-brand-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 0.5rem;
+  background-color: var(--cp-accent);
+  color: #ffffff;
+  font-size: 1.1rem;
+}
+
+.cp-navbar .nav-link {
+  color: rgba(255, 255, 255, 0.85);
+  font-weight: 500;
+  padding: 0.5rem 0.9rem;
+  border-radius: 0.5rem;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.cp-navbar .nav-link:hover,
+.cp-navbar .nav-link.active {
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+/* Buttons */
+.btn-cp-accent {
+  background-color: var(--cp-accent);
+  border-color: var(--cp-accent);
+  color: #ffffff;
+  font-weight: 600;
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.btn-cp-accent:hover,
+.btn-cp-accent:focus {
+  background-color: var(--cp-accent-hover);
+  border-color: var(--cp-accent-hover);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.btn-cp-primary {
+  background-color: var(--cp-primary);
+  border-color: var(--cp-primary);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.btn-cp-primary:hover,
+.btn-cp-primary:focus {
+  background-color: var(--cp-primary-dark);
+  border-color: var(--cp-primary-dark);
+  color: #ffffff;
+}
+
+/* Hero Section */
+.cp-hero {
+  background: linear-gradient(135deg, var(--cp-primary) 0%, #163a5c 60%, #0f4c5c 100%);
+  color: #ffffff;
+  padding: 4.5rem 0;
+  position: relative;
+  overflow: hidden;
+}
+
+.cp-hero-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.4rem 0.9rem;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: #e2e8f0;
+}
+
+.cp-hero-card {
+  background-color: rgba(255, 255, 255, 0.98);
+  color: var(--cp-text);
+  border-radius: var(--cp-radius);
+  box-shadow: var(--cp-shadow-md);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+/* Cards & Hover Effects */
+.cp-card {
+  background-color: var(--cp-surface);
+  border: 1px solid var(--cp-border);
+  border-radius: var(--cp-radius);
+  box-shadow: var(--cp-shadow-sm);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.cp-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--cp-shadow-md);
+  border-color: #cbd5e1;
+}
+
+.cp-icon-box {
+  width: 48px;
+  height: 48px;
+  border-radius: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.35rem;
+  background-color: rgba(13, 148, 136, 0.12);
+  color: var(--cp-accent);
+}
+
+.cp-step-number {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background-color: var(--cp-primary);
+  color: #ffffff;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Language Badges */
+.cp-lang-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  background-color: #f1f5f9;
+  border: 1px solid var(--cp-border);
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--cp-primary);
+}
+
+/* Section Spacing */
+.cp-section {
+  padding: 4rem 0;
+}
+
+.cp-section-muted {
+  background-color: #f1f5f9;
+}
+
+/* Footer */
+.cp-footer {
+  background-color: var(--cp-primary-dark);
+  color: rgba(255, 255, 255, 0.78);
+  padding: 2rem 0;
+  font-size: 0.9rem;
+}
+
+.cp-footer a {
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.cp-footer a:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 767.98px) {
+  .cp-hero {
+    padding: 3rem 0;
+  }
+
+  .cp-section {
+    padding: 2.75rem 0;
+  }
+}
+
+/* Auth Pages (Login & Registration) */
+.cp-auth-section {
+  background: linear-gradient(180deg, #f1f5f9 0%, var(--cp-bg) 100%);
+  min-height: calc(100vh - 180px);
+  display: flex;
+  align-items: center;
+}
+
+.cp-auth-card {
+  background-color: var(--cp-surface);
+  border: 1px solid var(--cp-border);
+  border-radius: var(--cp-radius);
+  box-shadow: var(--cp-shadow-md);
+  overflow: hidden;
+}
+
+.cp-auth-header {
+  background: linear-gradient(135deg, var(--cp-primary) 0%, #163a5c 100%);
+  color: #ffffff;
+  padding: 1.75rem 1.5rem;
+}
+
+.cp-auth-icon {
+  width: 48px;
+  height: 48px;
+  margin: 0 auto;
+  border-radius: 0.75rem;
+  background-color: rgba(13, 148, 136, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #5eead4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4rem;
+}
+
+/* Citizen Dashboard */
+.cp-welcome-banner {
+  border-left: 4px solid var(--cp-accent);
+}
+
+.cp-stat-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 0.65rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+}
+
+.cp-empty-icon {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto;
+  border-radius: 50%;
+  background-color: rgba(13, 148, 136, 0.12);
+  color: var(--cp-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.75rem;
+}
+
+/* Complaint Submission Map & Image Preview */
+.cp-map-picker {
+  height: 320px;
+  width: 100%;
+  border-radius: 0.65rem;
+  border: 1px solid var(--cp-border);
+  z-index: 1;
+}
+
+.cp-image-preview img {
+  max-height: 180px;
+  object-fit: cover;
+  border-radius: 0.5rem;
+}
+
+/* Complaint Detail Map & Status Timeline */
+.cp-detail-map {
+  height: 280px;
+  width: 100%;
+  border-radius: 0.65rem;
+  border: 1px solid var(--cp-border);
+  z-index: 1;
+}
+
+.cp-timeline {
+  position: relative;
+  padding-left: 1.5rem;
+}
+
+.cp-timeline::before {
+  content: "";
+  position: absolute;
+  left: 0.4rem;
+  top: 0.35rem;
+  bottom: 0.35rem;
+  width: 2px;
+  background-color: var(--cp-border);
+}
+
+.cp-timeline-item {
+  position: relative;
+  padding-bottom: 1.25rem;
+}
+
+.cp-timeline-item:last-child {
+  padding-bottom: 0;
+}
+
+.cp-timeline-dot {
+  position: absolute;
+  left: -1.42rem;
+  top: 0.25rem;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 0 2px var(--cp-border);
+}
+
+/* Admin UI */
+.cp-admin-banner {
+  border-left: 4px solid var(--cp-primary);
+}
+
+.cp-admin-subnav .nav-link {
+  color: var(--cp-text);
+  font-weight: 500;
+  font-size: 0.9rem;
+  padding: 0.4rem 0.85rem;
+  border-radius: 0.5rem;
+}
+
+.cp-admin-subnav .nav-link.active {
+  background-color: var(--cp-primary);
+  color: #ffffff;
+}
+
+.cp-admin-map {
+  height: 440px;
+  width: 100%;
+  border-radius: 0.65rem;
+  border: 1px solid var(--cp-border);
+  z-index: 1;
+}
+
+.cp-chart-box {
+  height: 280px;
+  position: relative;
+}
+
+/* Voice Assistant UI */
+.cp-voice-panel {
+  border-left: 4px solid var(--cp-primary);
+}
+
+.cp-mic-listening {
+  animation: cpMicPulse 1.2s infinite ease-in-out;
+}
+
+@keyframes cpMicPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.35); }
+  50% { box-shadow: 0 0 0 6px rgba(220, 38, 38, 0); }
+}
+
+
+
+
+
+
+

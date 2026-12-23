@@ -1,0 +1,271 @@
+{% extends "base.html" %}
+
+{% block title %}CivicPulse – Multilingual Civic Complaint Management System{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="cp-hero">
+  <div class="container">
+    <div class="row align-items-center gy-4">
+      <div class="col-lg-7">
+        <div class="cp-hero-pill mb-3">
+          <i class="bi bi-translate"></i>
+          <span>Supports English &middot; हिंदी (Hindi) &middot; मराठी (Marathi)</span>
+        </div>
+
+        <h1 class="display-5 fw-bold mb-3">
+          Report Civic Issues in Your Own Language. Track Every Step.
+        </h1>
+
+        <p class="lead text-light opacity-75 mb-4">
+          CivicPulse helps citizens report garbage, pothole, water leakage, streetlight, and drainage issues
+          across Mumbai, Pune, and Nashik—using NLP and Machine Learning to route, prioritize, and surface
+          similar complaints for faster municipal action.
+        </p>
+
+        <div class="d-flex flex-wrap gap-3">
+          <a href="{{ url_for('auth.register') }}" class="btn btn-cp-accent btn-lg px-4">
+            <i class="bi bi-plus-circle me-2"></i>Register &amp; Report Issue
+          </a>
+          <a href="{{ url_for('auth.login') }}" class="btn btn-outline-light btn-lg px-4">
+            <i class="bi bi-box-arrow-in-right me-2"></i>Sign In
+          </a>
+          <a href="{{ url_for('citizen.dashboard') }}" class="btn btn-light btn-lg px-4 text-dark fw-semibold">
+            <i class="bi bi-layout-text-window-reverse me-2"></i>Citizen Dashboard
+          </a>
+        </div>
+        <p class="small text-light opacity-75 mt-3 mb-0">
+          <i class="bi bi-info-circle me-1"></i>
+          Role-protected portals: sign in as a citizen or municipal administrator to view live MongoDB records.
+        </p>
+      </div>
+
+      <!-- Platform Capabilities Summary Card (No hardcoded fake stats) -->
+      <div class="col-lg-5">
+        <div class="cp-hero-card p-4">
+          <div class="d-flex align-items-center justify-content-between mb-3">
+            <h2 class="h5 fw-bold mb-0">Platform Overview</h2>
+            <span class="badge bg-success-subtle text-success border border-success-subtle">
+              Live Workflow
+            </span>
+          </div>
+
+          <div class="mb-3">
+            <div class="small text-muted fw-semibold text-uppercase mb-2">Supported Languages</div>
+            <div class="d-flex flex-wrap gap-2">
+              <span class="cp-lang-chip">English</span>
+              <span class="cp-lang-chip">हिंदी (Hindi)</span>
+              <span class="cp-lang-chip">मराठी (Marathi)</span>
+            </div>
+          </div>
+
+          <hr class="my-3">
+
+          <div class="mb-3">
+            <div class="small text-muted fw-semibold text-uppercase mb-2">Initial City Scope</div>
+            <div class="d-flex flex-wrap gap-2">
+              <span class="badge text-bg-light border px-3 py-2">
+                <i class="bi bi-geo-alt-fill text-danger me-1"></i>Mumbai
+              </span>
+              <span class="badge text-bg-light border px-3 py-2">
+                <i class="bi bi-geo-alt-fill text-danger me-1"></i>Pune
+              </span>
+              <span class="badge text-bg-light border px-3 py-2">
+                <i class="bi bi-geo-alt-fill text-danger me-1"></i>Nashik
+              </span>
+            </div>
+          </div>
+
+          <hr class="my-3">
+
+          <div>
+            <div class="small text-muted fw-semibold text-uppercase mb-2">Complaint Tracking Lifecycle</div>
+            <div class="d-flex flex-wrap gap-1 align-items-center small">
+              <span class="badge text-bg-secondary">Submitted</span>
+              <i class="bi bi-arrow-right text-muted"></i>
+              <span class="badge text-bg-info text-dark">Under Review</span>
+              <i class="bi bi-arrow-right text-muted"></i>
+              <span class="badge text-bg-warning text-dark">In Progress</span>
+              <i class="bi bi-arrow-right text-muted"></i>
+              <span class="badge text-bg-success">Resolved</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Supported Complaint Categories -->
+<section id="categories" class="cp-section">
+  <div class="container">
+    <div class="text-center mb-5">
+      <span class="badge bg-primary-subtle text-primary mb-2 px-3 py-2">5 Civic Domains</span>
+      <h2 class="fw-bold">Complaint Categories</h2>
+      <p class="text-muted mx-auto" style="max-width: 620px;">
+        Citizens describe issues naturally in English, Hindi, or Marathi. Our NLP &amp; ML pipeline
+        classifies each submission into one of five core municipal categories.
+      </p>
+    </div>
+
+    <div class="row g-4 justify-content-center">
+      <div class="col-md-6 col-lg-4">
+        <div class="cp-card p-4 h-100">
+          <div class="cp-icon-box mb-3"><i class="bi bi-trash3"></i></div>
+          <h3 class="h5 fw-bold">Garbage &amp; Sanitation</h3>
+          <p class="text-muted mb-0 small">
+            Uncollected waste, overflowing bins, illegal dumping, and public sanitation hazards.
+          </p>
+        </div>
+      </div>
+
+      <div class="col-md-6 col-lg-4">
+        <div class="cp-card p-4 h-100">
+          <div class="cp-icon-box mb-3"><i class="bi bi-sign-stop"></i></div>
+          <h3 class="h5 fw-bold">Roads &amp; Potholes</h3>
+          <p class="text-muted mb-0 small">
+            Damaged road surfaces, deep potholes, broken footpaths, and hazardous speed breakers.
+          </p>
+        </div>
+      </div>
+
+      <div class="col-md-6 col-lg-4">
+        <div class="cp-card p-4 h-100">
+          <div class="cp-icon-box mb-3"><i class="bi bi-droplet-half"></i></div>
+          <h3 class="h5 fw-bold">Water Supply &amp; Leakage</h3>
+          <p class="text-muted mb-0 small">
+            Burst pipelines, continuous water wastage, low supply pressure, and contaminated water.
+          </p>
+        </div>
+      </div>
+
+      <div class="col-md-6 col-lg-4">
+        <div class="cp-card p-4 h-100">
+          <div class="cp-icon-box mb-3"><i class="bi bi-lightbulb"></i></div>
+          <h3 class="h5 fw-bold">Streetlights</h3>
+          <p class="text-muted mb-0 small">
+            Non-functional street lamps, flickering poles, dark intersections, and exposed wiring.
+          </p>
+        </div>
+      </div>
+
+      <div class="col-md-6 col-lg-4">
+        <div class="cp-card p-4 h-100">
+          <div class="cp-icon-box mb-3"><i class="bi bi-water"></i></div>
+          <h3 class="h5 fw-bold">Drainage Problems</h3>
+          <p class="text-muted mb-0 small">
+            Blocked storm drains, overflowing sewage lines, waterlogging, and open manhole covers.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- How CivicPulse Works -->
+<section id="how-it-works" class="cp-section cp-section-muted">
+  <div class="container">
+    <div class="text-center mb-5">
+      <span class="badge bg-info-subtle text-dark mb-2 px-3 py-2">End-to-End Pipeline</span>
+      <h2 class="fw-bold">How CivicPulse Works</h2>
+      <p class="text-muted mx-auto" style="max-width: 620px;">
+        Built for transparency—connecting citizens, automated text analysis, and municipal administrators.
+      </p>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-md-6 col-lg-3">
+        <div class="cp-card p-4 h-100">
+          <div class="cp-step-number mb-3">1</div>
+          <h3 class="h6 fw-bold">Submit in Your Language</h3>
+          <p class="text-muted small mb-0">
+            Select English, Hindi, or Marathi, describe the issue, pin the exact location on the map, and attach an optional photo.
+          </p>
+        </div>
+      </div>
+
+      <div class="col-md-6 col-lg-3">
+        <div class="cp-card p-4 h-100">
+          <div class="cp-step-number mb-3">2</div>
+          <h3 class="h6 fw-bold">NLP &amp; ML Triage</h3>
+          <p class="text-muted small mb-0">
+            Text preprocessing and trained ML models predict the complaint category and rubric-based priority level.
+          </p>
+        </div>
+      </div>
+
+      <div class="col-md-6 col-lg-3">
+        <div class="cp-card p-4 h-100">
+          <div class="cp-step-number mb-3">3</div>
+          <h3 class="h6 fw-bold">Smart Duplicate Check</h3>
+          <p class="text-muted small mb-0">
+            Semantic similarity combined with city, distance, and time flags potential duplicates for admin review—never auto-merging different locations.
+          </p>
+        </div>
+      </div>
+
+      <div class="col-md-6 col-lg-3">
+        <div class="cp-card p-4 h-100">
+          <div class="cp-step-number mb-3">4</div>
+          <h3 class="h6 fw-bold">Track Live Updates</h3>
+          <p class="text-muted small mb-0">
+            Citizens track status history from submission to resolution while admins monitor city analytics and map hotspots.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- City Coverage & Portal Roles -->
+<section id="coverage" class="cp-section">
+  <div class="container">
+    <div class="row g-4 align-items-stretch">
+      <div class="col-lg-6">
+        <div class="cp-card p-4 h-100">
+          <div class="d-flex align-items-center gap-3 mb-3">
+            <div class="cp-icon-box"><i class="bi bi-person-badge"></i></div>
+            <div>
+              <h3 class="h5 fw-bold mb-0">For Citizens</h3>
+              <small class="text-muted">Simple complaint filing &amp; transparent tracking</small>
+            </div>
+          </div>
+          <ul class="list-unstyled text-muted small mb-4">
+            <li class="mb-2"><i class="bi bi-check2-circle text-success me-2"></i>Submit complaints in English, Hindi, or Marathi</li>
+            <li class="mb-2"><i class="bi bi-check2-circle text-success me-2"></i>Pin exact problem coordinates with interactive OpenStreetMap</li>
+            <li class="mb-2"><i class="bi bi-check2-circle text-success me-2"></i>Attach optional photo evidence and track every status change</li>
+          </ul>
+          <div class="d-flex flex-wrap gap-2">
+            <a href="{{ url_for('auth.register') }}" class="btn btn-cp-primary btn-sm px-3">
+              Create Citizen Account
+            </a>
+            <a href="{{ url_for('citizen.dashboard') }}" class="btn btn-outline-secondary btn-sm px-3">
+              Open Citizen Dashboard
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="cp-card p-4 h-100">
+          <div class="d-flex align-items-center gap-3 mb-3">
+            <div class="cp-icon-box"><i class="bi bi-shield-check"></i></div>
+            <div>
+              <h3 class="h5 fw-bold mb-0">For Municipal Administrators</h3>
+              <small class="text-muted">Role-protected analytics, maps &amp; duplicate review</small>
+            </div>
+          </div>
+          <ul class="list-unstyled text-muted small mb-4">
+            <li class="mb-2"><i class="bi bi-check2-circle text-success me-2"></i>Filter complaints across Mumbai, Pune, and Nashik (extensible)</li>
+            <li class="mb-2"><i class="bi bi-check2-circle text-success me-2"></i>Review suggested duplicate complaints with location &amp; similarity context</li>
+            <li class="mb-2"><i class="bi bi-check2-circle text-success me-2"></i>Monitor real-time database charts and recurring geographic hotspots</li>
+          </ul>
+          <a href="{{ url_for('auth.login') }}" class="btn btn-outline-secondary btn-sm px-3">
+            Admin &amp; Citizen Login
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

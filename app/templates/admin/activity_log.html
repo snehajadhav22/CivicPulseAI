@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Activity Log – CivicPulse Admin{% endblock %}
+
+{% block content %}
+{% set log_list = activity_logs | default([]) %}
+{% set action_badges = {
+  'Status Update': 'text-bg-info text-dark',
+  'Assignment': 'text-bg-primary',
+  'Escalation': 'text-bg-danger',
+  'Resolution': 'text-bg-success',
+  'Duplicate Review': 'text-bg-secondary'
+} %}
+
+<section class="py-4 py-md-5">
+  <div class="container">
+    {% set active_admin_tab = 'activity_log' %}
+    {% include "admin/_admin_nav.html" %}
+
+    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2 mb-4">
+      <div>
+        <h1 class="h3 fw-bold mb-1">Admin Activity Log</h1>
+        <p class="text-muted mb-0">
+          Chronological audit trail of status changes, department/staff assignments, escalations, and resolutions.
+        </p>
+      </div>
+      {% if is_demo_preview %}
+        <span class="badge text-bg-warning text-dark px-3 py-2">
+          DEMO Audit Records Only (Live DB in Phase 3/6)
+        </span>
+      {% else %}
+        <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2">
+          Live MongoDB Audit Trail
+        </span>
+      {% endif %}
+    </div>
+
+    <div class="cp-card p-3 p-md-4">
+      {% if log_list %}
+        <div class="table-responsive">
+          <table class="table table-hover align-middle small mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Timestamp</th>
+                <th>Action Type</th>
+                <th>Complaint</th>
+                <th>Admin / Actor</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for entry in log_list %}
+                <tr>
+                  <td class="text-nowrap text-muted">{{ entry.timestamp }}</td>
+                  <td>
+                    <span class="badge {{ action_badges.get(entry.action_type, 'text-bg-secondary') }}">
+                      {{ entry.action_type }}
+                    </span>
+                    {% if is_demo_preview %}<span class="badge bg-light text-secondary border ms-1">DEMO</span>{% endif %}
+                  </td>
+                  <td class="fw-semibold text-nowrap">
+                    <a href="{{ url_for('admin.complaint_detail', complaint_id=entry.complaint_id) }}" class="text-decoration-none">
+                      {{ entry.complaint_code }}
+                    </a>
+                  </td>
+                  <td>{{ entry.actor or entry.actor_name }}</td>
+                  <td>{{ entry.details }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="text-muted small mb-0">No activity entries recorded yet.</p>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

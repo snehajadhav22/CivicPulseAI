@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}{{ portal_title }} | CivicPulse{% endblock %}
+
+{% block content %}
+<section class="py-5">
+  <div class="container">
+    <div class="card cp-card p-4 p-md-5 border-0 shadow-sm">
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <span class="badge bg-primary-subtle text-primary border border-primary-subtle">
+          Phase 3 &middot; Authenticated Session Active
+        </span>
+        <span class="badge bg-light text-dark border">
+          Role: {{ session.get('role', 'unknown') | capitalize }}
+        </span>
+      </div>
+      <h1 class="h3 fw-bold mb-2">{{ portal_title }}</h1>
+      <p class="text-muted mb-3">{{ portal_subtitle }}</p>
+      <div class="alert alert-info mb-0">
+        <i class="bi bi-shield-check me-2"></i>{{ module_note }}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
